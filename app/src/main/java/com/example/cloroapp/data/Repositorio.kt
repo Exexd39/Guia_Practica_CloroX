@@ -52,7 +52,9 @@ object Repositorio {
             guardarSesion(usuario)
             Result.success(usuario)
         } catch (e: HttpException) {
-            Result.failure(Exception("Correo o contraseña incorrectos"))
+            // 401 = credenciales malas; cualquier otro código es un problema del servidor
+            if (e.code() == 401) Result.failure(Exception("Correo o contraseña incorrectos"))
+            else Result.failure(Exception("usuario-service respondió ${e.code()}: ${mensajeDe(e)}"))
         } catch (e: IOException) {
             val local = Usuarios.autenticar(correo, clave)
             if (local != null) {
@@ -61,6 +63,8 @@ object Repositorio {
             } else {
                 Result.failure(Exception("Sin conexión con el servidor"))
             }
+        } catch (e: Exception) {
+            Result.failure(Exception("Respuesta inesperada del login: ${e.message}"))
         }
     }
 
@@ -197,7 +201,14 @@ object Repositorio {
             registrarError(msg)
             Result.failure(Exception(msg))
         } catch (e: IOException) {
-            val msg = "Sin conexión con el servidor"
+            // El detalle técnico va al Logcat; al usuario le mostramos algo simple
+            android.util.Log.w("Repositorio", "Sin conexión con ${RetrofitClient.BASE_URL_MEDICION}", e)
+            val msg = "No pudimos conectar con el servidor"
+            registrarError(msg)
+            Result.failure(Exception(msg))
+        } catch (e: Exception) {
+            // Por ejemplo JSON con otra forma: mejor mostrarlo que cerrar la app
+            val msg = "No se pudieron leer las granjas: ${e.message}"
             registrarError(msg)
             Result.failure(Exception(msg))
         }

@@ -7,19 +7,21 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 
 object RetrofitClient {
-    // Aqui ya se ocupa Render para la pagina y todo eso
-    const val BASE_URL = "https://cloroapp-api.onrender.com/"
+    // Los microservicios corren en la PC: el emulador los ve en 10.0.2.2
+    const val BASE_URL_MEDICION = "http://127.0.0.1:8082/api/"
+    const val BASE_URL_USUARIO = "http://127.0.0.1:8081/api/"
 
-    // Cliente HTTP con paciencia de 60s para cuando Render despierta
+    // Cliente HTTP (ya no hay que esperar a que Render despierte)
     val cliente = OkHttpClient.Builder()
-        .connectTimeout(60, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
-        .writeTimeout(60, TimeUnit.SECONDS)
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(10, TimeUnit.SECONDS)
+        .writeTimeout(10, TimeUnit.SECONDS)
         .build()
 
+    // medicion-service: granjas, puntos, mediciones, alertas y acciones
     val apiService: CloroApiService by lazy {
         Retrofit.Builder()
-            .baseUrl(BASE_URL)
+            .baseUrl(BASE_URL_MEDICION)
             .client(cliente)
             // Convierte el JSON de la API a objetos Kotlin
             .addConverterFactory(GsonConverterFactory.create())

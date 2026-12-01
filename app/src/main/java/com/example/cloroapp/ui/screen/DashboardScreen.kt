@@ -190,7 +190,7 @@ fun BannerEstado(estado: EstadoRed, hayDatos: Boolean, onReintentar: () -> Unit)
     val mensaje = when {
         estado.cargando -> "Actualizando... (si el servidor estaba dormido, puede tardar un minuto)"
         estado.error != null ->
-            if (hayDatos) "${estado.error}. Mostrando datos guardados." else estado.error
+            if (hayDatos) "${estado.error}\nMostrando los últimos datos guardados" else estado.error
 
         estado.ultimaActualizacion != null -> "Última actualización: ${estado.ultimaActualizacion}"
         else -> null
