@@ -196,7 +196,30 @@ cd usuario-service
 
 El APK de release se firma con una llave **creada solo para este trabajo** (claves de práctica). Por exigencia de la rúbrica, el `.jks` y `keystore.properties` se incluyen en el repositorio, lo que no se haría en un proyecto real.
 
-<!-- TODO: agregar captura del APK firmado y del archivo .jks -->
+| Archivo | Para qué sirve |
+|---|---|
+| `app/cloroapp-release.jks` | La llave (keystore) con la que se firma el APK |
+| `keystore.properties` | Ruta, alias y contraseñas de la llave; `app/build.gradle` los lee en `signingConfigs.release` |
+
+**Generar el APK firmado:**
+
+```powershell
+.\gradlew.bat :app:assembleRelease
+```
+
+El APK queda en `app/build/outputs/apk/release/app-release.apk`. Para comprobar la firma:
+
+```powershell
+apksigner verify --verbose --print-certs app\build\outputs\apk\release\app-release.apk
+```
+
+**Llave y firma verificada** (el certificado lleva los nombres de los integrantes):
+
+![Archivo .jks y verificación de la firma del APK](capturas/firma-verificada.png)
+
+**APK firmado instalado y funcionando** con los microservicios:
+
+<img src="capturas/app-release-funcionando.png" alt="CloroApp release funcionando" width="300">
 
 ## Limitaciones conocidas
 

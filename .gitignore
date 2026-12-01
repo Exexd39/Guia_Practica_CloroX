@@ -47,8 +47,8 @@ venv/
 *.db
 *.sqlite
 google-services.json
-keystore.properties
+# keystore.properties  -> se sube a proposito (lo pide la rubrica)
 
 # Keystore
-*.jks
+# *.jks  -> se sube a proposito (llave de practica)
 *.keystore

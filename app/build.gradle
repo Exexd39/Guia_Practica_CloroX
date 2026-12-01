@@ -4,8 +4,25 @@ plugins {
     alias(libs.plugins.google.ksp)
 }
 
+// Lee los datos de la llave desde keystore.properties (en la raiz del proyecto)
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
 android {
     namespace 'com.example.cloroapp'
+
+    // Llave con la que se firma el APK de release
+    signingConfigs {
+        release {
+            storeFile file(keystoreProperties['storeFile'])
+            storePassword keystoreProperties['storePassword']
+            keyAlias keystoreProperties['keyAlias']
+            keyPassword keystoreProperties['keyPassword']
+        }
+    }
     compileSdk {
         version = release(37)
     }
@@ -22,6 +39,7 @@ android {
 
     buildTypes {
         release {
+            signingConfig signingConfigs.release
             optimization {
                 enable false
             }
