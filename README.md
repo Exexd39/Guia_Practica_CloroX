@@ -143,6 +143,18 @@ GRANT ALL PRIVILEGES ON cloro_medicion.* TO 'omega'@'localhost';
 
 Las tablas y los datos de ejemplo se crean solos al iniciar cada servicio.
 
+### Opción rápida: un solo comando
+
+Con MySQL corriendo, desde la raíz del repositorio:
+
+```powershell
+.\iniciar-demo.ps1
+```
+
+(o doble clic en `iniciar-demo.bat`). El script levanta los dos microservicios en ventanas separadas, abre el emulador si no hay uno, espera a que todo responda y crea el túnel `adb reverse`. Después basta con instalar o abrir la app. Para apagar: `Ctrl + C` en la ventana de cada servicio.
+
+Los pasos 2 y 3 explican lo mismo a mano.
+
 ### 2. Microservicios (cada uno en su propia terminal)
 
 ```powershell
