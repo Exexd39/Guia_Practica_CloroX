@@ -201,8 +201,9 @@ object Repositorio {
             registrarError(msg)
             Result.failure(Exception(msg))
         } catch (e: IOException) {
-            val msg = "Sin conexión con medicion-service (${RetrofitClient.BASE_URL_MEDICION}). " +
-                    "¿Está corriendo y hiciste adb reverse tcp:8082 tcp:8082?"
+            // El detalle técnico va al Logcat; al usuario le mostramos algo simple
+            android.util.Log.w("Repositorio", "Sin conexión con ${RetrofitClient.BASE_URL_MEDICION}", e)
+            val msg = "No pudimos conectar con el servidor"
             registrarError(msg)
             Result.failure(Exception(msg))
         } catch (e: Exception) {
