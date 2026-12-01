@@ -1,1 +1,207 @@
-# Esta rama pronto tendra readme, saludos
+# CloroApp
+
+App Android para consultar y registrar el nivel de **cloro libre** en el agua de granjas avícolas, conectada a **dos microservicios Spring Boot** con base de datos MySQL, más el clima actual desde una **API externa** (Open-Meteo).
+
+Proyecto académico del caso **"Medición de cloro en línea"** (DSY1105 · Desarrollo de Aplicaciones Móviles, Duoc UC) · Evaluación Parcial 4. Todos los datos son **ficticios**.
+
+## Integrantes
+
+| Integrante | Responsabilidades principales |
+|---|---|
+| **Exequiel Romero** | `medicion-service` (granjas, puntos, mediciones, alertas y acciones), migración del `Repositorio` y Retrofit de la app a los microservicios, modo sin conexión (Room) |
+| **Nicolás Morales** | `usuario-service` (login y CRUD de usuarios), pantalla de administración de usuarios, API externa de clima, pruebas de ViewModels |
+
+**Trello:** https://trello.com/b/IfboOTyr/cloroapp
+
+## Funcionalidades
+
+- **Inicio de sesión** contra `usuario-service`, con tres perfiles (Operario, Supervisor, Jefatura). Cada usuario ve solo sus granjas asignadas.
+- **Dashboard** de granjas con semáforo (normal / advertencia / crítico) y detalle de cada punto de medición.
+- **Registro de mediciones** con validación. El servidor calcula el estado, la desviación y crea la alerta automáticamente si el valor sale de rango.
+- **Alertas y acciones correctivas:** se registra una acción (con evidencia fotográfica opcional) y el supervisor cierra la alerta cuando se cumplen las reglas.
+- **Historial** de 24 horas, 7 días y 30 días por punto.
+- **Administración de usuarios** (solo Jefatura): listar, crear, editar y eliminar, con validaciones.
+- **Clima actual** de cada granja (temperatura, humedad y viento) desde Open-Meteo. Si falla, la tarjeta lo indica sin afectar el resto de la app.
+- **Modo sin conexión:** muestra los últimos datos guardados en Room y guarda las mediciones pendientes para enviarlas cuando vuelve la conexión.
+- **Notificaciones locales** para alertas críticas de las granjas del usuario.
+
+## Roles
+
+| Rol | Qué puede hacer |
+|---|---|
+| **Operario** | Ve sus granjas, registra mediciones y acciones correctivas. |
+| **Supervisor** | Además revisa alertas y **cierra alertas**. |
+| **Jefatura** | Ve todas las granjas e históricos y **administra usuarios**. |
+
+## Arquitectura
+
+```
+App Android (Kotlin + Jetpack Compose)
+  Pantallas ──► ViewModels (StateFlow) ──► Repositorio ──┬──► Retrofit ──► usuario-service  :8081 ──► MySQL cloro_usuario
+                                                          ├──► Retrofit ──► medicion-service :8082 ──► MySQL cloro_medicion
+                                                          ├──► Retrofit ──► Open-Meteo (API externa)
+                                                          └──► Room (copia local + mediciones pendientes)
+
+medicion-service ──(GET /api/usuarios/{id})──► usuario-service   (valida el rol de quien cierra alertas o administra puntos)
+```
+
+Convenciones de la API: rutas con prefijo `/api`, JSON en camelCase, enumeraciones en MAYÚSCULAS, fechas `yyyy-MM-dd HH:mm:ss` en hora de Chile, y errores siempre como `{"detail": "mensaje"}`.
+
+## Tecnologías
+
+- **Android:** Kotlin · Jetpack Compose (Material 3) · Navigation Compose · Retrofit + Gson · Room (KSP) · WorkManager · StateFlow · Min SDK 24.
+- **Microservicios:** Java · Spring Boot 3.5 · Spring Data JPA · Bean Validation · MySQL.
+- **Pruebas:** JUnit 4 (app); JUnit + Spring Boot Test (usuario-service).
+
+## Estructura del repositorio
+
+```
+.
+├── app/                 # App Android
+├── usuario-service/     # Microservicio de usuarios (puerto 8081)
+├── medicion-service/    # Microservicio de mediciones (puerto 8082)
+└── README.md
+```
+
+## Endpoints
+
+### usuario-service (puerto 8081)
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/api/usuarios/login` | Inicio de sesión (`{"correo","clave"}`) → `200` usuario · `401` |
+| GET | `/api/usuarios/{id}` | Obtiene un usuario → `200` · `404` |
+| GET | `/api/usuarios` | Lista usuarios (header `X-Usuario-Id` de Jefatura) |
+| POST | `/api/usuarios` | Crea usuario → `201` · `409` correo repetido · `403` |
+| PUT | `/api/usuarios/{id}` | Edita usuario (la clave es opcional) |
+| DELETE | `/api/usuarios/{id}` | Elimina usuario → `204` |
+
+### medicion-service (puerto 8082)
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/granjas` | Lista de granjas |
+| GET | `/api/granjas/resumen` | Granjas con sus puntos y última medición |
+| GET | `/api/puntos?idGranja=` | Puntos de medición |
+| GET | `/api/puntos/{id}` | Detalle de un punto |
+| POST / PUT / DELETE | `/api/puntos[/{id}]` | Administración de puntos (header `X-Usuario-Id` de Jefatura) |
+| GET | `/api/puntos/{id}/mediciones?periodo=24h\|7d\|30d` | Historial de un punto |
+| POST | `/api/mediciones` | Registra una medición (calcula estado y alerta) |
+| GET | `/api/alertas?estado=&idGranja=&idPunto=` | Alertas, filtrables |
+| GET | `/api/alertas/{id}` | Detalle de una alerta |
+| POST | `/api/alertas/{id}/cerrar` | Cierra una alerta (solo Supervisor) |
+| GET | `/api/acciones?idPunto=&idAlerta=` | Acciones correctivas |
+| POST | `/api/acciones` | Registra una acción correctiva |
+
+Códigos de error: `401` credenciales incorrectas, `403` sin permiso, `404` no existe, `409` conflicto con el estado actual, `422` datos inválidos.
+
+### API externa: Open-Meteo
+
+| Método | URL | Descripción |
+|---|---|---|
+| GET | `https://api.open-meteo.com/v1/forecast?latitude=&longitude=&current=temperature_2m,relative_humidity_2m,wind_speed_10m` | Clima actual en las coordenadas de cada granja. Gratuita y sin clave. |
+
+## Reglas de negocio
+
+**Rangos de cloro libre (ppm = mg/L)**, configurables en `medicion-service/src/main/resources/application.properties`:
+
+| Estado | Condición |
+|---|---|
+| Normal | 3 a 5 |
+| Advertencia | 2 a menos de 3, o más de 5 hasta 6 |
+| Crítico | menos de 2, o más de 6 |
+
+**Las mediciones no se editan ni se borran**: las correcciones se registran como mediciones nuevas.
+
+**Cierre de alertas.** Una alerta se cierra solo si:
+1. quien la cierra es **Supervisor** (si no, `403`),
+2. está abierta,
+3. existe al menos una **acción correctiva**, y
+4. hay una **medición posterior dentro del rango normal** en ese punto.
+
+Si falta algo, el servidor responde `409` con el motivo y la app lo muestra.
+
+## Cómo ejecutarlo
+
+### Requisitos
+
+- Java 17 o superior y MySQL 8 corriendo en `localhost:3306`.
+- Android Studio con un emulador (API 24 o superior).
+
+### 1. Base de datos (solo la primera vez)
+
+En MySQL, como administrador:
+
+```sql
+CREATE DATABASE cloro_usuario;
+CREATE DATABASE cloro_medicion;
+CREATE USER 'nico'@'localhost' IDENTIFIED BY 'nico123';
+CREATE USER 'omega'@'localhost' IDENTIFIED BY 'omega123';
+GRANT ALL PRIVILEGES ON cloro_usuario.* TO 'nico'@'localhost';
+GRANT ALL PRIVILEGES ON cloro_medicion.* TO 'omega'@'localhost';
+```
+
+Las tablas y los datos de ejemplo se crean solos al iniciar cada servicio.
+
+### 2. Microservicios (cada uno en su propia terminal)
+
+```powershell
+cd usuario-service
+.\mvnw.cmd spring-boot:run
+```
+
+```powershell
+cd medicion-service
+.\mvnw.cmd spring-boot:run
+```
+
+### 3. App en el emulador
+
+La app se conecta a `127.0.0.1` y llega a la PC mediante un túnel de `adb`. Con el emulador encendido:
+
+```powershell
+adb reverse tcp:8081 tcp:8081
+adb reverse tcp:8082 tcp:8082
+.\gradlew.bat :app:installDebug
+```
+
+> El túnel `adb reverse` se pierde cada vez que se reinicia el emulador: hay que volver a ejecutarlo.
+
+## Usuarios de prueba
+
+| Correo | Clave | Rol | Granjas |
+|---|---|---|---|
+| `operario@cloro.cl` | `1234` | Operario | Norte |
+| `supervisor@cloro.cl` | `1234` | Supervisor | Norte, Sur |
+| `jefatura@cloro.cl` | `1234` | Jefatura | Norte, Sur, Melipilla |
+
+## Datos de ejemplo
+
+Al iniciar con la base vacía, `medicion-service` crea 3 granjas (Norte, Sur y Melipilla) con 4 puntos cada una, 30 días de historial (una medición cada 6 horas) y una medición actual por punto, que deja **5 alertas abiertas** (p3, p4, p8, p9 y p12).
+
+Para volver al estado inicial: `TRUNCATE acciones, alertas, mediciones;` en `cloro_medicion` y reiniciar el servicio.
+
+## Pruebas unitarias
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest
+```
+
+```powershell
+cd usuario-service
+.\mvnw.cmd test
+```
+
+## APK firmado
+
+El APK de release se firma con una llave **creada solo para este trabajo** (claves de práctica). Por exigencia de la rúbrica, el `.jks` y `keystore.properties` se incluyen en el repositorio, lo que no se haría en un proyecto real.
+
+<!-- TODO: agregar captura del APK firmado y del archivo .jks -->
+
+## Limitaciones conocidas
+
+- Sin tokens: los permisos de administración se validan con el header `X-Usuario-Id`, y las claves se guardan en texto plano. La mejora natural sería JWT y BCrypt.
+- Sin conexión, el inicio de sesión usa los usuarios de prueba guardados en la app.
+- El historial sin conexión solo está disponible para los períodos ya consultados en la sesión.
+- La revisión automática de alertas críticas se ejecuta cada 15 minutos como mínimo, según lo permite Android.
+- Las fotos de evidencia se guardan solo en el celular; no se envían al servidor.
