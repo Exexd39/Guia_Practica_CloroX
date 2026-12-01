@@ -8,7 +8,6 @@ import com.example.cloroapp.data.model.Rol
 import com.example.cloroapp.data.model.TipoDesviacion
 import com.example.cloroapp.data.model.TipoPunto
 import com.example.cloroapp.data.model.Usuario
-import com.google.gson.annotations.SerializedName
 
 
 // Esto lo mandamos al servidor
@@ -26,21 +25,22 @@ data class UsuarioDto(
     val granjasAsignadas: List<String>
 )
 
+// Spring Boot manda camelCase (idPunto, nivelCloro, fechaHora...) — sin guiones bajos
 data class AlertaDto(
     val id: String,
-    @SerializedName("id_punto") val idPunto: String,
-    @SerializedName("id_granja") val idGranja: String,
+    val idPunto: String,
+    val idGranja: String,
     val gravedad: String,
     val desviacion: String,
-    @SerializedName("nivel_cloro") val nivelCloro: Double,
+    val nivelCloro: Double,
     val estado: String,
-    @SerializedName("fecha_hora") val fechaHora: String
+    val fechaHora: String
 )
 
 data class AccionDto(
     val id: String,
-    @SerializedName("id_punto") val idPunto: String,
-    @SerializedName("id_alerta") val idAlerta: String?,
+    val idPunto: String,
+    val idAlerta: String?,
     val tipo: String,
     val observaciones: String,
     val responsable: String,
@@ -50,20 +50,20 @@ data class AccionDto(
 )
 
 data class AccionRequest(
-    @SerializedName("id_punto") val idPunto: String,
-    @SerializedName("id_usuario") val idUsuario: String,
+    val idPunto: String,
+    val idUsuario: String,
     val tipo: String,
     val observaciones: String
 )
 
 data class CierreRequest(
-    @SerializedName("id_usuario") val idUsuario: String
+    val idUsuario: String
 )
 
 data class MedicionRequest(
-    @SerializedName("id_punto") val idPunto: String,
-    @SerializedName("nivel_cloro") val nivelCloro: Double,
-    @SerializedName("fecha_hora") val fechaHora: String?
+    val idPunto: String,
+    val nivelCloro: Double,
+    val fechaHora: String?
 )
 
 data class MedicionResultadoDto(val estado: String)
@@ -113,8 +113,8 @@ data class PuntoDto(
 )
 
 data class MedicionDto(
-    @SerializedName("nivel_cloro") val nivelCloro: Double,
-    @SerializedName("fecha_hora") val fechaHora: String
+    val nivelCloro: Double,
+    val fechaHora: String
 )
 
 data class GranjaDto(

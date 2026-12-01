@@ -26,10 +26,11 @@ interface CloroApiService {
     suspend fun obtenerAlertas(@Query("estado") estado: String): List<AlertaDto>
 
     @GET("acciones")
-    suspend fun obtenerAcciones(@Query("id_punto") idPunto: String?): List<AccionDto>
+    suspend fun obtenerAcciones(@Query("idPunto") idPunto: String?): List<AccionDto>
 
     // POST
-    @POST("login")
+    // usuario-service (Nico) expone el login en /api/usuarios/login
+    @POST("http://127.0.0.1:8081/api/usuarios/login")
     suspend fun login(@Body datos: LoginRequest): UsuarioDto
 
     @POST("acciones")
