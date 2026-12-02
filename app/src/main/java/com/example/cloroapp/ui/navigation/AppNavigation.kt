@@ -41,6 +41,8 @@ import com.example.cloroapp.ui.screen.ClimaScreen
 import androidx.compose.material.icons.filled.Person
 import com.example.cloroapp.data.model.Rol
 import com.example.cloroapp.ui.screen.UsuariosAdminScreen
+import androidx.compose.material.icons.filled.Place
+import com.example.cloroapp.ui.screen.PuntosAdminScreen
 
 object Rutas {
     const val LOGIN = "login"
@@ -52,6 +54,7 @@ object Rutas {
     const val ACCION = "accion/{puntoId}"
     const val CLIMA = "clima"
     const val USUARIOS = "usuarios"
+    const val PUNTOS = "puntos"
 
     fun detalleGranja(id: String) = "granja/$id"
     fun detallePunto(id: String) = "punto/$id"
@@ -76,7 +79,9 @@ private val pestanas = listOf(
 
 private fun pestanasParaRol(): List<PestanaInferior> =
     if (SesionActual.rol == Rol.JEFATURA)
-        pestanas + PestanaInferior(Rutas.USUARIOS, "Usuarios", Icons.Default.Person)
+        pestanas +
+            PestanaInferior(Rutas.PUNTOS, "Puntos", Icons.Default.Place) +
+            PestanaInferior(Rutas.USUARIOS, "Usuarios", Icons.Default.Person)
     else pestanas
 
 @Composable
@@ -218,6 +223,9 @@ fun AppNavigation() {
             }
             composable(Rutas.CLIMA) {
                 ClimaScreen(granjas = Usuarios.granjasVisibles(SesionActual.usuario, todas))
+            }
+            composable(Rutas.PUNTOS) {
+                PuntosAdminScreen(onVolver = { navController.popBackStack() })
             }
             composable(Rutas.USUARIOS) {
                 UsuariosAdminScreen(onVolver = { navController.popBackStack() })
