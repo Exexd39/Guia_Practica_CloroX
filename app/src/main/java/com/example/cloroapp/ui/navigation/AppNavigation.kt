@@ -38,6 +38,9 @@ import com.example.cloroapp.ui.screen.HistorialScreen
 import com.example.cloroapp.ui.screen.LoginScreen
 import androidx.compose.material.icons.filled.Cloud
 import com.example.cloroapp.ui.screen.ClimaScreen
+import androidx.compose.material.icons.filled.Person
+import com.example.cloroapp.data.model.Rol
+import com.example.cloroapp.ui.screen.UsuariosAdminScreen
 
 object Rutas {
     const val LOGIN = "login"
@@ -48,6 +51,7 @@ object Rutas {
     const val DETALLE_PUNTO = "punto/{puntoId}"
     const val ACCION = "accion/{puntoId}"
     const val CLIMA = "clima"
+    const val USUARIOS = "usuarios"
 
     fun detalleGranja(id: String) = "granja/$id"
     fun detallePunto(id: String) = "punto/$id"
@@ -70,18 +74,24 @@ private val pestanas = listOf(
     PestanaInferior(Rutas.CLIMA, "Clima", Icons.Default.Cloud)
 )
 
+private fun pestanasParaRol(): List<PestanaInferior> =
+    if (SesionActual.rol == Rol.JEFATURA)
+        pestanas + PestanaInferior(Rutas.USUARIOS, "Usuarios", Icons.Default.Person)
+    else pestanas
+
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
     val entradaActual by navController.currentBackStackEntryAsState()
     val rutaActual = entradaActual?.destination?.route
     val todas by Repositorio.granjas.collectAsState()
+    val visibles = pestanasParaRol()
 
     Scaffold(
         bottomBar = {
-            if (pestanas.any { it.ruta == rutaActual }) {
+            if (visibles.any { it.ruta == rutaActual }) {
                 NavigationBar {
-                    pestanas.forEach { pestana ->
+                    visibles.forEach { pestana ->
                         NavigationBarItem(
                             selected = rutaActual == pestana.ruta,
                             onClick = {
@@ -208,6 +218,9 @@ fun AppNavigation() {
             }
             composable(Rutas.CLIMA) {
                 ClimaScreen(granjas = Usuarios.granjasVisibles(SesionActual.usuario, todas))
+            }
+            composable(Rutas.USUARIOS) {
+                UsuariosAdminScreen(onVolver = { navController.popBackStack() })
             }
         }
     }
