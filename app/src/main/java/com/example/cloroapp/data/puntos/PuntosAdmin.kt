@@ -65,7 +65,11 @@ object PuntosAdminRepositorio {
         .connectTimeout(60, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
-    private val api: PuntosAdminApi by lazy {
+    // En las pruebas se reemplaza por un mock (ver apiPrueba)
+    internal var apiPrueba: PuntosAdminApi? = null
+    private val api: PuntosAdminApi get() = apiPrueba ?: apiReal
+
+    private val apiReal: PuntosAdminApi by lazy {
         Retrofit.Builder()
             .baseUrl("http://127.0.0.1:8082/api/")
             .client(cliente)
