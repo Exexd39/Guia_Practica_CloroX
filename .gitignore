@@ -21,6 +21,7 @@ captures/
 .externalNativeBuild/
 .cxx/
 *.apk
+!apk/CloroApp-release.apk
 *.aab
 
 # Generated files

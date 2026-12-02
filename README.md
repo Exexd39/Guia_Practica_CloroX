@@ -51,7 +51,7 @@ Convenciones de la API: rutas con prefijo `/api`, JSON en camelCase, enumeracion
 
 - **Android:** Kotlin · Jetpack Compose (Material 3) · Navigation Compose · Retrofit + Gson · Room (KSP) · WorkManager · StateFlow · Min SDK 24.
 - **Microservicios:** Java · Spring Boot 3.5 · Spring Data JPA · Bean Validation · MySQL.
-- **Pruebas:** JUnit 4 (app); JUnit + Spring Boot Test (usuario-service).
+- **Pruebas:** JUnit 4 + MockK + `kotlinx-coroutines-test` y cobertura con JaCoCo (app); JUnit + Spring Boot Test (usuario-service).
 
 ## Estructura del repositorio
 
@@ -199,6 +199,27 @@ Para volver al estado inicial: `TRUNCATE acciones, alertas, mediciones;` en `clo
 .\gradlew.bat :app:testDebugUnitTest
 ```
 
+**Qué se prueba** (en `app/src/test/`):
+
+| Prueba | Qué cubre |
+|---|---|
+| `RepositorioCloroTest` | Login (correcto, 401, error del servidor, sin conexión con y sin usuario local), mediciones con y sin conexión (quedan pendientes con la hora real), sincronización de pendientes, historial con caché, carga de granjas desde el servidor o desde Room, alertas, acciones, cierre de alertas y notificaciones de alertas críticas. Usa **MockK** para simular la API y los DAOs. |
+| `RangoCloroTest` | Bordes de la clasificación (2.0, 2.99, 3.0, 5.0, 5.01, 6.0, 6.01), desviación y estado de la granja |
+| `ValidacionesTest` | Correo, clave, valor de cloro (0 a 20, con coma) y observaciones |
+| `DtosTest` | Lectura del JSON camelCase de los microservicios y conversión a modelos (incluye valores desconocidos) |
+| `UsuariosYPermisosTest` | Usuarios locales, granjas visibles por usuario y permisos por rol |
+| `*ViewModelTest` | Estados de los ViewModels antes y después de cada acción |
+
+Para que `Repositorio` se pudiera probar, su lógica está en la clase `RepositorioCloro`, que **recibe sus dependencias** (API, DAOs, preferencias y reloj). El objeto `Repositorio` que usa la app es solo la instancia real, conectada a Retrofit, Room y SharedPreferences.
+
+**Cobertura (JaCoCo):**
+
+```powershell
+.\gradlew.bat :app:jacocoTestReport
+```
+
+El reporte queda en `app/build/reports/jacoco/jacocoTestReport/html/index.html`. Mide la **lógica** de la app (ViewModels, Repositorio, modelos, validaciones y DTO) y deja afuera lo que depende del framework y no corre en una prueba JVM: pantallas Compose, Room, notificaciones, cámara y la configuración de Retrofit.
+
 ```powershell
 cd usuario-service
 .\mvnw.cmd test
@@ -219,7 +240,13 @@ El APK de release se firma con una llave **creada solo para este trabajo** (clav
 .\gradlew.bat :app:assembleRelease
 ```
 
-El APK queda en `app/build/outputs/apk/release/app-release.apk`. Para comprobar la firma:
+El APK queda en `app/build/outputs/apk/release/app-release.apk`. **Una copia lista para instalar está en [`apk/CloroApp-release.apk`](apk/CloroApp-release.apk)**:
+
+```powershell
+adb install apk\CloroApp-release.apk
+```
+
+Para comprobar la firma:
 
 ```powershell
 apksigner verify --verbose --print-certs app\build\outputs\apk\release\app-release.apk
