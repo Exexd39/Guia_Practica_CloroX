@@ -2,35 +2,35 @@ package com.example.cloroapp.data
 
 import android.content.Context
 import com.example.cloroapp.data.local.AppDatabase
+import com.example.cloroapp.data.local.PendienteDao
 import com.example.cloroapp.data.local.PuntoDao
+import com.example.cloroapp.data.model.Alerta
+import com.example.cloroapp.data.model.EstadoCloro
 import com.example.cloroapp.data.model.Granja
+import com.example.cloroapp.data.model.PendienteEntity
 import com.example.cloroapp.data.model.PuntoEntity
 import com.example.cloroapp.data.model.PuntoMedicion
+import com.example.cloroapp.data.model.RegistroAccion
+import com.example.cloroapp.data.model.SesionActual
+import com.example.cloroapp.data.model.TipoDesviacion
 import com.example.cloroapp.data.model.Usuario
+import com.example.cloroapp.data.network.AccionRequest
+import com.example.cloroapp.data.network.CierreRequest
+import com.example.cloroapp.data.network.CloroApiService
 import com.example.cloroapp.data.network.GranjaDto
 import com.example.cloroapp.data.network.LoginRequest
+import com.example.cloroapp.data.network.MedicionRequest
 import com.example.cloroapp.data.network.PuntoDto
 import com.example.cloroapp.data.network.RetrofitClient
 import com.example.cloroapp.data.network.aModelo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import retrofit2.HttpException
-import android.content.SharedPreferences
-import com.example.cloroapp.data.local.PendienteDao
-import com.example.cloroapp.data.model.Alerta
-import com.example.cloroapp.data.model.EstadoCloro
-import com.example.cloroapp.data.model.PendienteEntity
-import com.example.cloroapp.data.model.RegistroAccion
-import com.example.cloroapp.data.model.SesionActual
-import com.example.cloroapp.data.model.TipoDesviacion
-import com.example.cloroapp.data.network.AccionRequest
-import com.example.cloroapp.data.network.CierreRequest
-import com.example.cloroapp.data.network.MedicionRequest
 import org.json.JSONObject
+import retrofit2.HttpException
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.io.IOException
 
 
 data class EstadoRed (
@@ -44,10 +44,54 @@ data class ResultadoEnvio(
     val pendiente: Boolean = false
 )
 
-object Repositorio {
+/**
+ * Toda la lógica de datos de la app: habla con medicion-service y usuario-service (Retrofit),
+ * guarda una copia local (Room) y recuerda la sesión (Preferencias).
+ *
+ * Recibe sus dependencias por constructor para poder probarla con MockK:
+ * - [crearApi]: la interfaz Retrofit (se crea recién cuando se usa).
+ * - [reloj]: la hora actual (en las pruebas se fija para que el resultado sea predecible).
+ * Los DAOs y las preferencias se entregan con [configurar], porque en la app real
+ * dependen de un Context que recién existe al abrir la actividad.
+ */
+open class RepositorioCloro(
+    crearApi: () -> CloroApiService,
+    private val reloj: () -> Date = { Date() }
+) {
+    private val api: CloroApiService by lazy(crearApi)
+
+    private var puntoDao: PuntoDao? = null
+    private var pendienteDao: PendienteDao? = null
+    private var prefs: Preferencias? = null
+
+    private val _granjas = MutableStateFlow<List<Granja>>(emptyList())
+    val granjas: StateFlow<List<Granja>> = _granjas
+
+    private val _estado = MutableStateFlow(EstadoRed())
+    val estado: StateFlow<EstadoRed> = _estado
+
+    private val _alertas = MutableStateFlow<List<Alerta>>(emptyList())
+    val alertas: StateFlow<List<Alerta>> = _alertas
+
+    private val _pendientes = MutableStateFlow(0)
+    val pendientes: StateFlow<Int> = _pendientes
+
+    private val cacheHistorial = mutableMapOf<String, List<Double>>()
+
+    val estaConfigurado: Boolean get() = prefs != null
+
+    fun configurar(puntoDao: PuntoDao?, pendienteDao: PendienteDao?, prefs: Preferencias) {
+        this.puntoDao = puntoDao
+        this.pendienteDao = pendienteDao
+        this.prefs = prefs
+        _estado.value = EstadoRed(ultimaActualizacion = prefs.leer("ultima_sync"))
+    }
+
+    // ---------- Sesión ----------
+
     suspend fun login(correo: String, clave: String): Result<Usuario> {
         return try {
-            val dto = RetrofitClient.apiService.login(LoginRequest(correo.trim(), clave))
+            val dto = api.login(LoginRequest(correo.trim(), clave))
             val usuario = dto.aModelo()
             guardarSesion(usuario)
             Result.success(usuario)
@@ -68,10 +112,21 @@ object Repositorio {
         }
     }
 
+    // Recordar quién inició sesión, para que el Worker sepa a quién avisar
+    private fun guardarSesion(u: Usuario) {
+        prefs?.guardar("rol", u.rol.name)
+        prefs?.guardarConjunto("granjas", u.granjasAsignadas.toSet())
+    }
+
+    fun cerrarSesion() {
+        prefs?.borrar("rol", "granjas")
+    }
+
+    // ---------- Mediciones ----------
+
     suspend fun registrarMedicion(idPunto: String, nivel: Double): Result<ResultadoEnvio> {
         return try {
-            val resp = RetrofitClient.apiService
-                .registrarMedicion(MedicionRequest(idPunto, nivel, null))
+            val resp = api.registrarMedicion(MedicionRequest(idPunto, nivel, null))
             cargarGranjas()
             val estado = EstadoCloro.entries
                 .firstOrNull { it.name.equals(resp.datos.estado, ignoreCase = true) }
@@ -79,41 +134,54 @@ object Repositorio {
         } catch (e: HttpException) {
             Result.failure(Exception(mensajeDe(e)))
         } catch (e: IOException) {
+            // Sin conexión: se guarda en el celular con la hora real en que se midió
             val dao = pendienteDao
                 ?: return Result.failure(Exception("No se pudo guardar la medición en el celular"))
-            val ahora = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+            val ahora = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(reloj())
             dao.guardar(PendienteEntity(idPunto = idPunto, nivelCloro = nivel, fechaHora = ahora))
             actualizarContador()
             Result.success(ResultadoEnvio(null, false, pendiente = true))
         }
     }
 
-    private val _granjas = MutableStateFlow<List<Granja>>(emptyList())
-    val granjas: StateFlow<List<Granja>> = _granjas
-    private var puntoDao: PuntoDao? = null
-    private val _estado = MutableStateFlow(EstadoRed())
-    private val cacheHistorial = mutableMapOf<String, List<Double>>()
-    val estado: StateFlow<EstadoRed> = _estado
+    private suspend fun actualizarContador() {
+        _pendientes.value = pendienteDao?.obtenerTodas()?.size ?: 0
+    }
 
-    private var prefs: SharedPreferences? = null
-    private val _alertas = MutableStateFlow<List<Alerta>>(emptyList())
-    val alertas: StateFlow<List<Alerta>> = _alertas
+    suspend fun sincronizarPendientes() {
+        val dao = pendienteDao ?: return
+        for (p in dao.obtenerTodas()) {
+            try {
+                api.registrarMedicion(MedicionRequest(p.idPunto, p.nivelCloro, p.fechaHora))
+                dao.borrar(p.id)
+            } catch (e: HttpException) {
+                dao.borrar(p.id)   // el servidor la rechazó: reintentar no sirve
+            } catch (e: IOException) {
+                break              // sigue sin conexión: se intenta otro día
+            }
+        }
+        actualizarContador()
+    }
 
-    private var pendienteDao: PendienteDao? = null
-    private val _pendientes = MutableStateFlow(0)
-    val pendientes: StateFlow<Int> = _pendientes
+    suspend fun cargarHistorial(idPunto: String, periodo: String): Result<List<Double>> {
+        val clave = "$idPunto|$periodo"
+        return try {
+            val valores = api.obtenerMediciones(idPunto, periodo).map { it.nivelCloro }
+            cacheHistorial[clave] = valores
+            Result.success(valores)
+        } catch (e: HttpException) {
+            Result.failure(Exception("El servidor respondió con error (${e.code()})"))
+        } catch (e: IOException) {
+            val guardado = cacheHistorial[clave]
+            if (guardado != null) Result.success(guardado)
+            else Result.failure(Exception("Sin conexión: este historial aún no se ha descargado"))
+        }
+    }
+
+    // ---------- Granjas ----------
 
     private fun registrarError(mensaje: String) {
         _estado.value = _estado.value.copy(cargando = false, error = mensaje)
-    }
-
-    fun iniciar(context: Context) {
-        if (prefs != null) return
-        val db = AppDatabase.getDatabase(context)
-        puntoDao = db.puntoDao()
-        pendienteDao = db.pendienteDao()
-        prefs = context.getSharedPreferences("cloro_prefs", Context.MODE_PRIVATE)
-        _estado.value = EstadoRed(ultimaActualizacion = prefs?.getString("ultima_sync", null))
     }
 
     private suspend fun leerLocal(): List<Granja> {
@@ -132,23 +200,6 @@ object Repositorio {
         }
     }
 
-    suspend fun cargarHistorial(idPunto: String, periodo: String): Result<List<Double>> {
-        val clave = "$idPunto|$periodo"
-        return try {
-            val valores = RetrofitClient.apiService
-                .obtenerMediciones(idPunto, periodo)
-                .map { it.nivelCloro }
-            cacheHistorial[clave] = valores
-            Result.success(valores)
-        } catch (e: HttpException) {
-            Result.failure(Exception("El servidor respondió con error (${e.code()})"))
-        } catch (e: IOException) {
-            val guardado = cacheHistorial[clave]
-            if (guardado != null) Result.success(guardado)
-            else Result.failure(Exception("Sin conexión: este historial aún no se ha descargado"))
-        }
-    }
-
     private suspend fun guardarLocal(remotas: List<GranjaDto>) {
         val filas = remotas.flatMap { g ->
             g.puntos.map { p ->
@@ -161,39 +212,21 @@ object Repositorio {
         puntoDao?.guardar(filas)
     }
 
-    private suspend fun actualizarContador() {
-        _pendientes.value = pendienteDao?.obtenerTodas()?.size ?: 0
-    }
-    suspend fun sincronizarPendientes() {
-        val dao = pendienteDao ?: return
-        for (p in dao.obtenerTodas()) {
-            try {
-                RetrofitClient.apiService.registrarMedicion(
-                    MedicionRequest(p.idPunto, p.nivelCloro, p.fechaHora)
-                )
-                dao.borrar(p.id)
-            } catch (e: HttpException) {
-                dao.borrar(p.id)   // el servidor la rechazó: reintentar no sirve
-            } catch (e: IOException) {
-                break              // sigue sin conexión: se intenta otro día
-            }
-        }
-        actualizarContador()
-    }
     suspend fun cargarGranjas(): Result<Unit> {
         _estado.value = _estado.value.copy(cargando = true, error = null)
         sincronizarPendientes()
 
+        // Primero se muestra lo guardado; después se reemplaza con lo del servidor
         if (_granjas.value.isEmpty()) {
             _granjas.value = leerLocal()
         }
         return try {
-            val remotas = RetrofitClient.apiService.obtenerResumenGranjas()
+            val remotas = api.obtenerResumenGranjas()
             _granjas.value = remotas.map { it.aModelo() }
             guardarLocal(remotas)
 
-            val ahora = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault()).format(Date())
-            prefs?.edit()?.putString("ultima_sync", ahora)?.apply()
+            val ahora = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault()).format(reloj())
+            prefs?.guardar("ultima_sync", ahora)
             _estado.value = EstadoRed(ultimaActualizacion = ahora)
             Result.success(Unit)
         } catch (e: HttpException) {
@@ -223,6 +256,9 @@ object Repositorio {
         return null
     }
 
+    // ---------- Alertas y acciones ----------
+
+    // Los errores del servidor vienen como {"detail": "mensaje"}
     private fun mensajeDe(e: HttpException): String {
         return try {
             val cuerpo = e.response()?.errorBody()?.string() ?: ""
@@ -234,10 +270,10 @@ object Repositorio {
 
     suspend fun cargarAlertas(): Result<Unit> {
         return try {
-            val conAccion = RetrofitClient.apiService.obtenerAcciones(null)
+            val conAccion = api.obtenerAcciones(null)
                 .mapNotNull { it.idAlerta }
                 .toSet()
-            _alertas.value = RetrofitClient.apiService.obtenerAlertas("ABIERTA")
+            _alertas.value = api.obtenerAlertas("ABIERTA")
                 .map { it.aModelo(it.id in conAccion) }
             Result.success(Unit)
         } catch (e: HttpException) {
@@ -249,7 +285,7 @@ object Repositorio {
 
     suspend fun cargarAcciones(idPunto: String): Result<List<RegistroAccion>> {
         return try {
-            val lista = RetrofitClient.apiService.obtenerAcciones(idPunto)
+            val lista = api.obtenerAcciones(idPunto)
                 .map {
                     RegistroAccion(
                         it.idPunto,
@@ -276,9 +312,7 @@ object Repositorio {
         val usuario = SesionActual.usuario
             ?: return Result.failure(Exception("No hay sesión iniciada"))
         return try {
-            RetrofitClient.apiService.registrarAccion(
-                AccionRequest(idPunto, usuario.id, tipo, observaciones)
-            )
+            api.registrarAccion(AccionRequest(idPunto, usuario.id, tipo, observaciones))
             cargarAlertas()
             Result.success(Unit)
         } catch (e: HttpException) {
@@ -292,7 +326,7 @@ object Repositorio {
         val usuario = SesionActual.usuario
             ?: return Result.failure(Exception("No hay sesión iniciada"))
         return try {
-            RetrofitClient.apiService.cerrarAlerta(idAlerta, CierreRequest(usuario.id))
+            api.cerrarAlerta(idAlerta, CierreRequest(usuario.id))
             cargarAlertas()
             Result.success(Unit)
         } catch (e: HttpException) {
@@ -302,27 +336,19 @@ object Repositorio {
         }
     }
 
-    // Recordar quién inició sesión, para que el Worker sepa a quién avisar
-    private fun guardarSesion(u: Usuario) {
-        prefs?.edit()
-            ?.putString("rol", u.rol.name)
-            ?.putStringSet("granjas", u.granjasAsignadas.toSet())
-            ?.apply()
-    }
-
-    fun cerrarSesion() {
-        prefs?.edit()?.remove("rol")?.remove("granjas")?.apply()
-    }
-
-    suspend fun revisarAlertasCriticas(context: Context) {
-        val rol = prefs?.getString("rol", null) ?: return
+    /**
+     * Avisa de las alertas CRÍTICAS nuevas de las granjas del usuario en sesión.
+     * [notificar] recibe (id, título, texto); en la app real muestra una notificación.
+     */
+    suspend fun revisarAlertasCriticas(notificar: (Int, String, String) -> Unit) {
+        val prefs = prefs ?: return
+        val rol = prefs.leer("rol") ?: return
         if (rol == "JEFATURA") return
-        val misGranjas = prefs?.getStringSet("granjas", emptySet()) ?: emptySet()
+        val misGranjas = prefs.leerConjunto("granjas")
         if (cargarAlertas().isFailure) return
 
         val conocidas = _granjas.value.ifEmpty { leerLocal() }
-        val yaAvisadas = prefs?.getStringSet("notificadas", emptySet())?.toMutableSet()
-            ?: mutableSetOf()
+        val yaAvisadas = prefs.leerConjunto("notificadas").toMutableSet()
 
         val nuevas = _alertas.value.filter {
             it.gravedad == EstadoCloro.CRITICO && it.idGranja in misGranjas && it.id !in yaAvisadas
@@ -334,14 +360,33 @@ object Repositorio {
             val lugar = if (granja != null && punto != null) "${granja.nombre} · ${punto.nombre}" else a.idPunto
             val tipo = if (a.desviacion == TipoDesviacion.INSUFICIENTE) "cloro insuficiente" else "cloro excesivo"
 
-            Notificador.mostrar(
-                context,
+            notificar(
                 a.id.hashCode(),
                 "Alerta crítica de cloro",
                 "$lugar: ${"%.2f".format(a.nivelCloro)} mg/L ($tipo)"
             )
             yaAvisadas.add(a.id)
         }
-        prefs?.edit()?.putStringSet("notificadas", yaAvisadas)?.apply()
+        prefs.guardarConjunto("notificadas", yaAvisadas)
     }
+}
+
+/**
+ * La instancia que usa la app. Las pantallas y ViewModels siguen llamando a
+ * `Repositorio.login(...)`, `Repositorio.granjas`, etc. como antes.
+ * Aquí queda solo lo que depende de Android (Context, Room y notificaciones).
+ */
+object Repositorio : RepositorioCloro(crearApi = { RetrofitClient.apiService }) {
+
+    fun iniciar(context: Context) {
+        if (estaConfigurado) return
+        val db = AppDatabase.getDatabase(context)
+        val prefs = context.getSharedPreferences("cloro_prefs", Context.MODE_PRIVATE)
+        configurar(db.puntoDao(), db.pendienteDao(), PreferenciasAndroid(prefs))
+    }
+
+    suspend fun revisarAlertasCriticas(context: Context) =
+        revisarAlertasCriticas { id, titulo, texto ->
+            Notificador.mostrar(context, id, titulo, texto)
+        }
 }

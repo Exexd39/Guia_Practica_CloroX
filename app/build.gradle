@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.google.ksp)
+    id "jacoco"
 }
 
 // Lee los datos de la llave desde keystore.properties (en la raiz del proyecto)
@@ -38,6 +39,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Instrumenta las clases para medir la cobertura de las pruebas unitarias
+            enableUnitTestCoverage true
+        }
         release {
             signingConfig signingConfigs.release
             optimization {
@@ -48,6 +53,10 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
+    }
+    testOptions {
+        // Las clases de Android (Log, etc.) devuelven valores por defecto en las pruebas JVM
+        unitTests.returnDefaultValues = true
     }
     buildFeatures {
         compose true
@@ -64,6 +73,9 @@ dependencies {
     implementation libs.androidx.core.ktx
     implementation libs.androidx.lifecycle.runtime.ktx
     testImplementation libs.junit
+    testImplementation "io.mockk:mockk:1.14.2"
+    testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2"
+    testImplementation "org.json:json:20240303"
     androidTestImplementation platform(libs.androidx.compose.bom)
     androidTestImplementation libs.androidx.compose.ui.test.junit4
     androidTestImplementation libs.androidx.espresso.core
@@ -80,4 +92,37 @@ dependencies {
     implementation("androidx.room:room-ktx:2.6.1")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     ksp("androidx.room:room-compiler:2.6.1")
+}
+// Reporte de cobertura de las pruebas unitarias: .\gradlew.bat :app:jacocoTestReport
+// Mide la LOGICA (ViewModels, Repositorio, modelos, validaciones y DTO). Se excluye lo que
+// depende del framework y no corre en una prueba JVM: pantallas Compose, Room, notificaciones,
+// camara y la configuracion de Retrofit.
+tasks.register("jacocoTestReport", JacocoReport) {
+    dependsOn "testDebugUnitTest"
+    group = "verification"
+    description = "Genera el reporte de cobertura de las pruebas unitarias (debug)"
+
+    reports {
+        html.required = true
+        xml.required = true
+    }
+
+    def incluidos = [
+            "com/example/cloroapp/ui/viewmodel/**",
+            "com/example/cloroapp/data/**"
+    ]
+    def excluidos = [
+            "com/example/cloroapp/data/local/**",          // Room (DAOs y base de datos)
+            "com/example/cloroapp/data/Notificaciones*",   // WorkManager y notificaciones
+            "com/example/cloroapp/data/Notificador*",
+            "com/example/cloroapp/data/RevisionAlertas*",
+            "com/example/cloroapp/data/Evidencias*",       // camara y archivos
+            "com/example/cloroapp/data/network/RetrofitClient*",
+            "com/example/cloroapp/data/clima/OpenMeteoClient*",
+            "**/*\$\$serializer*", "**/BuildConfig*", "**/R.class", "**/R\$*"
+    ]
+    def clases = layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")
+    classDirectories.setFrom(files(clases.map { fileTree(dir: it, includes: incluidos, excludes: excluidos) }))
+    sourceDirectories.setFrom(files("src/main/java"))
+    executionData.setFrom(files(layout.buildDirectory.file("outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec")))
 }
