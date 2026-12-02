@@ -126,6 +126,7 @@ fun UsuariosAdminScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FormularioUsuario(
     usuario: UsuarioDto?,
@@ -176,7 +177,7 @@ private fun FormularioUsuario(
 
                 Spacer(Modifier.height(12.dp))
                 Text("Rol", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ROLES.forEach { opcion ->
                         FilterChip(
                             selected = rol == opcion,
