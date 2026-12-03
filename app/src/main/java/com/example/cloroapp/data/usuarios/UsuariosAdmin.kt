@@ -53,11 +53,12 @@ interface UsuariosAdminApi {
 }
 
 object UsuariosAdminRepositorio {
-    // usuario-service corre en la PC, puerto 8081. Desde el emulador la PC es 10.0.2.2.
-    // Si pruebas en un celular físico, cambia esta URL por la IP de tu PC.
+    // usuario-service corre en la PC, puerto 8081. En un celular por Wi-Fi,
+    // ServidorConfig cambia 127.0.0.1 por la IP de la PC escrita en el login.
     private val cliente = OkHttpClient.Builder()
         .connectTimeout(60, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
+        .addInterceptor(com.example.cloroapp.data.network.ServidorConfig.interceptor)
         .build()
     // En las pruebas se reemplaza por un mock (ver apiPrueba)
     internal var apiPrueba: UsuariosAdminApi? = null

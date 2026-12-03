@@ -126,4 +126,13 @@ if (Crear-Tunel) { Escribir-Ok "8081 y 8082 conectados al emulador" }
 else { Escribir-Aviso "no se pudo crear el tunel. Cierra Android Studio y vuelve a correr el script." }
 
 Write-Host "`nTodo listo. Abre CloroApp en el emulador y entra con supervisor@cloro.cl / 1234" -ForegroundColor Green
+
+# Para un celular por Wi-Fi: en el login, "Servidor · cambiar" y escribir una de estas IP
+$ips = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+    Where-Object { $_.IPAddress -notlike "127.*" -and $_.IPAddress -notlike "169.254.*" -and $_.PrefixOrigin -ne "WellKnown" } |
+    Select-Object -ExpandProperty IPAddress
+if ($ips) {
+    Write-Host "Celular por Wi-Fi: en el login toca 'Servidor · cambiar' y escribe la IP de esta PC:" -ForegroundColor Cyan
+    $ips | ForEach-Object { Write-Host "    $_" -ForegroundColor Cyan }
+}
 Write-Host "Para apagar: Ctrl + C en la ventana de cada servicio y cierra el emulador.`n"

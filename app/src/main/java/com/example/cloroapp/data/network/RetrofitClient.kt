@@ -16,6 +16,8 @@ object RetrofitClient {
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(10, TimeUnit.SECONDS)
         .writeTimeout(10, TimeUnit.SECONDS)
+        // Cambia 127.0.0.1 por la IP de la PC cuando se usa un celular por Wi-Fi
+        .addInterceptor(ServidorConfig.interceptor)
         .build()
 
     // medicion-service: granjas, puntos, mediciones, alertas y acciones

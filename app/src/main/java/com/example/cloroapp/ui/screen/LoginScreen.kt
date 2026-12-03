@@ -1,8 +1,14 @@
 package com.example.cloroapp.ui.screen
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.TextButton
+import com.example.cloroapp.data.network.ServidorConfig
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +46,7 @@ fun LoginScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(FondoClaro)
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -94,7 +101,45 @@ fun LoginScreen(
             Text(if (estado.cargando) "Conectando..." else "Ingresar", color = Blanco)
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Servidor: en el emulador es 127.0.0.1; en un celular por Wi-Fi, la IP de la PC
+        TextButton(onClick = vm::alternarServidor) {
+            Text(
+                text = "Servidor: ${ServidorConfig.host}  ·  ${if (estado.editandoServidor) "cerrar" else "cambiar"}",
+                style = MaterialTheme.typography.bodySmall,
+                color = AzulPrincipal
+            )
+        }
+        AnimatedVisibility(visible = estado.editandoServidor) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                CampoValidado(
+                    valor = estado.servidor,
+                    onCambio = vm::onServidorChange,
+                    etiqueta = "IP de la PC (ej. 192.168.1.20)",
+                    error = estado.errorServidor,
+                    teclado = KeyboardType.Uri
+                )
+                Text(
+                    text = "El celular y la PC deben estar en la misma red Wi-Fi.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextoSecundario
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = vm::usarEmulador) {
+                        Text("Usar emulador (127.0.0.1)", color = TextoSecundario)
+                    }
+                    Button(
+                        onClick = vm::guardarServidor,
+                        colors = ButtonDefaults.buttonColors(containerColor = AzulPrincipal)
+                    ) {
+                        Text("Guardar", color = Blanco)
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         Text(
             text = "Usuarios de prueba (clave 1234)",

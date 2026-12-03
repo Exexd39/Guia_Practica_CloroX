@@ -179,6 +179,21 @@ adb reverse tcp:8082 tcp:8082
 
 > El túnel `adb reverse` se pierde cada vez que se reinicia el emulador: hay que volver a ejecutarlo.
 
+### 4. App en un celular (APK firmado)
+
+1. Instalar `apk/CloroApp-release.apk` en el celular. Play Protect avisa que la app no viene de Play Store: tocar *Más detalles → Instalar de todas formas*.
+2. Conectar el celular **a la misma red Wi-Fi que la PC** donde corren los microservicios.
+3. En la PC, permitir los puertos 8081 y 8082 en el firewall de Windows (una sola vez, en PowerShell **como administrador**):
+   ```powershell
+   New-NetFirewallRule -DisplayName "CloroApp microservicios" -Direction Inbound -Protocol TCP -LocalPort 8081,8082 -Action Allow -Profile Private,Domain
+   ```
+4. Ver la IP de la PC: `iniciar-demo.ps1` la muestra al final (o `ipconfig`, línea *Dirección IPv4*).
+5. En la app, en el login: **Servidor · cambiar** → escribir la IP de la PC → **Guardar**, y entrar.
+
+La dirección queda guardada en el celular. Para volver al emulador: **Servidor · cambiar → Usar emulador (127.0.0.1)**.
+
+Así funciona: Retrofit sigue armando las URLs con `127.0.0.1`, y un interceptor de OkHttp (`data/network/ServidorConfig.kt`) cambia esa dirección por la configurada antes de enviar cada petición. La API del clima no se toca.
+
 ## Usuarios de prueba
 
 | Correo | Clave | Rol | Granjas |

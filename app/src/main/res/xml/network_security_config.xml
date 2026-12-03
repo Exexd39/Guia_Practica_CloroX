@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
+    <!-- Los microservicios corren en la PC por HTTP (sin HTTPS). Un celular por Wi-Fi
+         llega con la IP de la PC en la red local, que cambia según la red, así que se
+         permite HTTP en general. En producción los servicios irían con HTTPS. -->
+    <base-config cleartextTrafficPermitted="true" />
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="true">10.0.2.2</domain>
         <domain includeSubdomains="true">localhost</domain>

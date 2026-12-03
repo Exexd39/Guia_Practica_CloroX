@@ -64,6 +64,8 @@ object PuntosAdminRepositorio {
     private val cliente = OkHttpClient.Builder()
         .connectTimeout(60, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
+        // En un celular por Wi-Fi cambia 127.0.0.1 por la IP de la PC
+        .addInterceptor(com.example.cloroapp.data.network.ServidorConfig.interceptor)
         .build()
     // En las pruebas se reemplaza por un mock (ver apiPrueba)
     internal var apiPrueba: PuntosAdminApi? = null

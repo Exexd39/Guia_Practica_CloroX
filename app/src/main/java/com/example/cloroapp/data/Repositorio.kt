@@ -22,6 +22,7 @@ import com.example.cloroapp.data.network.LoginRequest
 import com.example.cloroapp.data.network.MedicionRequest
 import com.example.cloroapp.data.network.PuntoDto
 import com.example.cloroapp.data.network.RetrofitClient
+import com.example.cloroapp.data.network.ServidorConfig
 import com.example.cloroapp.data.network.aModelo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -381,8 +382,9 @@ object Repositorio : RepositorioCloro(crearApi = { RetrofitClient.apiService }) 
     fun iniciar(context: Context) {
         if (estaConfigurado) return
         val db = AppDatabase.getDatabase(context)
-        val prefs = context.getSharedPreferences("cloro_prefs", Context.MODE_PRIVATE)
-        configurar(db.puntoDao(), db.pendienteDao(), PreferenciasAndroid(prefs))
+        val prefs = PreferenciasAndroid(context.getSharedPreferences("cloro_prefs", Context.MODE_PRIVATE))
+        configurar(db.puntoDao(), db.pendienteDao(), prefs)
+        ServidorConfig.configurar(prefs)   // recuerda la IP del servidor elegida en el login
     }
 
     suspend fun revisarAlertasCriticas(context: Context) =
