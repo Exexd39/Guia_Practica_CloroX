@@ -59,7 +59,11 @@ object UsuariosAdminRepositorio {
         .connectTimeout(60, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
-    private val api: UsuariosAdminApi by lazy {
+    // En las pruebas se reemplaza por un mock (ver apiPrueba)
+    internal var apiPrueba: UsuariosAdminApi? = null
+    private val api: UsuariosAdminApi get() = apiPrueba ?: apiReal
+
+    private val apiReal: UsuariosAdminApi by lazy {
         Retrofit.Builder()
             .baseUrl("http://127.0.0.1:8081/api/")
             .client(cliente)
