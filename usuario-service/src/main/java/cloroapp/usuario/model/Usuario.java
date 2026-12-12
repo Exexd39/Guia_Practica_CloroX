@@ -26,6 +26,12 @@ public class Usuario {
     @Column(nullable = false, length = 20, columnDefinition = "varchar(20)")
     private Rol rol;
 
+    @Column(length = 160)
+    private String pregunta;
+
+    @Column(length = 120)
+    private String respuesta;   // se guarda con trim() y en minúsculas
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "usuario_granjas", joinColumns = @JoinColumn(name = "usuario_id"))
     @Column(name = "granja_id", length = 20)
@@ -47,6 +53,8 @@ public class Usuario {
     public String getCorreo() { return correo; }
     public String getClave() { return clave; }
     public Rol getRol() { return rol; }
+    public String getPregunta() { return pregunta; }
+    public String getRespuesta() { return respuesta; }
     public List<String> getGranjasAsignadas() { return granjasAsignadas; }
 
     public void setId(String id) { this.id = id; }
@@ -54,5 +62,7 @@ public class Usuario {
     public void setCorreo(String correo) { this.correo = correo; }
     public void setClave(String clave) { this.clave = clave; }
     public void setRol(Rol rol) { this.rol = rol; }
+    public void setPregunta(String pregunta) { this.pregunta = pregunta; }
+    public void setRespuesta(String respuesta) { this.respuesta = respuesta; }
     public void setGranjasAsignadas(List<String> granjas) { this.granjasAsignadas = granjas; }
 }

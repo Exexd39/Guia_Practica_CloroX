@@ -1,6 +1,7 @@
 package cloroapp.usuario.controller;
 
 import cloroapp.usuario.dto.LoginRequest;
+import cloroapp.usuario.dto.RegistroRequest;
 import cloroapp.usuario.dto.UsuarioDto;
 import cloroapp.usuario.dto.UsuarioRequest;
 import cloroapp.usuario.service.UsuarioService;
@@ -22,6 +23,12 @@ public class UsuarioController {
     @PostMapping("/login")
     public UsuarioDto login(@Valid @RequestBody LoginRequest datos) {
         return UsuarioDto.desde(service.login(datos.correo(), datos.clave()));
+    }
+
+    @PostMapping("/registro")
+    @ResponseStatus(HttpStatus.CREATED)
+    public UsuarioDto registrar(@Valid @RequestBody RegistroRequest datos) {
+        return UsuarioDto.desde(service.registrar(datos));
     }
 
     @GetMapping("/{id}")

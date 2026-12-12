@@ -4,6 +4,7 @@ import cloroapp.usuario.model.Rol;
 import cloroapp.usuario.model.Usuario;
 import cloroapp.usuario.repository.UsuarioRepository;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
@@ -27,9 +28,18 @@ public class CargaInicial implements CommandLineRunner {
     // Crea el usuario de prueba solo si no existe. Se revisa también el id para no
     // sobrescribir a alguien que cambió su correo desde "Mi perfil".
     private void cargar(Usuario prueba) {
-        if (repo.findByCorreoIgnoreCase(prueba.getCorreo()).isPresent() || repo.existsById(prueba.getId())) {
-            return;
+        Optional<Usuario> existente = repo.findByCorreoIgnoreCase(prueba.getCorreo());
+        if (existente.isEmpty()) {
+            if (repo.existsById(prueba.getId())) return;
+            conPregunta(prueba);
+        } else if (existente.get().getPregunta() == null) {
+            conPregunta(existente.get());
         }
-        repo.save(prueba);
+    }
+
+    private void conPregunta(Usuario u) {
+        u.setPregunta("¿Cómo se llamaba tu primera mascota?");
+        u.setRespuesta("firulais");
+        repo.save(u);
     }
 }

@@ -1,11 +1,13 @@
 package cloroapp.usuario.service;
 
+import cloroapp.usuario.dto.RegistroRequest;
 import cloroapp.usuario.dto.UsuarioRequest;
 import cloroapp.usuario.model.Rol;
 import cloroapp.usuario.model.Usuario;
 import cloroapp.usuario.repository.UsuarioRepository;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -52,6 +54,20 @@ public class UsuarioService {
         return repo.save(u);
     }
 
+    public Usuario registrar(RegistroRequest datos) {
+        validarCorreoLibre(datos.correo(), null);
+        Usuario u = new Usuario(
+                UUID.randomUUID().toString(),
+                datos.nombre().trim(),
+                datos.correo().trim(),
+                datos.clave(),
+                Rol.OPERARIO,
+                List.of());
+        u.setPregunta(datos.pregunta().trim());
+        u.setRespuesta(normalizar(datos.respuesta()));
+        return repo.save(u);
+    }
+
     public Usuario actualizar(String id, UsuarioRequest datos) {
         Usuario u = obtener(id);
         validarCorreoLibre(datos.correo(), id);
@@ -78,6 +94,10 @@ public class UsuarioService {
         if (solicitante.getRol() != Rol.ADMINISTRADOR) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo el administrador puede gestionar usuarios");
         }
+    }
+
+    private String normalizar(String respuesta) {
+        return respuesta.trim().toLowerCase(Locale.ROOT);
     }
 
     private void validarCorreoLibre(String correo, String idActual) {
