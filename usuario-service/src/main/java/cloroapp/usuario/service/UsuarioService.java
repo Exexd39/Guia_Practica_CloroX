@@ -70,13 +70,13 @@ public class UsuarioService {
         repo.deleteById(id);
     }
 
-    // Verifica que quien hace la petición exista y sea JEFATURA
-    public void exigirJefatura(String idSolicitante) {
+    // Verifica que quien hace la petición exista y sea ADMINISTRADOR
+    public void exigirAdministrador(String idSolicitante) {
         Usuario solicitante = repo.findById(idSolicitante)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED, "Usuario no autenticado"));
-        if (solicitante.getRol() != Rol.JEFATURA) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo jefatura puede gestionar usuarios");
+        if (solicitante.getRol() != Rol.ADMINISTRADOR) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo el administrador puede gestionar usuarios");
         }
     }
 

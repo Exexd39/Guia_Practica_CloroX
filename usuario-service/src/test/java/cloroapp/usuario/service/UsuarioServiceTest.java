@@ -54,11 +54,11 @@ class UsuarioServiceTest {
     }
 
     @Test
-    void exigirJefaturaRechazaOperarioCon403() {
+    void exigirAdministradorRechazaOperarioCon403() {
         when(repo.findById("u1")).thenReturn(Optional.of(operario()));
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
-                () -> service.exigirJefatura("u1"));
+                () -> service.exigirAdministrador("u1"));
 
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
     }

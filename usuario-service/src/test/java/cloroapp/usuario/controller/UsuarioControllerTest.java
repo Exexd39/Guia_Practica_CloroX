@@ -70,8 +70,8 @@ class UsuarioControllerTest {
 
     @Test
     void listarComoOperarioDevuelve403() throws Exception {
-        doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo jefatura puede gestionar usuarios"))
-                .when(service).exigirJefatura("u1");
+        doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo el administrador puede gestionar usuarios"))
+                .when(service).exigirAdministrador("u1");
 
         mvc.perform(get("/api/usuarios").header("X-Usuario-Id", "u1"))
                 .andExpect(status().isForbidden());

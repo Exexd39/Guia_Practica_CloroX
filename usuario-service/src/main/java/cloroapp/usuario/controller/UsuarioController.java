@@ -31,7 +31,7 @@ public class UsuarioController {
 
     @GetMapping
     public List<UsuarioDto> listar(@RequestHeader("X-Usuario-Id") String idSolicitante) {
-        service.exigirJefatura(idSolicitante);
+        service.exigirAdministrador(idSolicitante);
         return service.listar().stream().map(UsuarioDto::desde).toList();
     }
 
@@ -39,7 +39,7 @@ public class UsuarioController {
     @ResponseStatus(HttpStatus.CREATED)
     public UsuarioDto crear(@RequestHeader("X-Usuario-Id") String idSolicitante,
                             @Valid @RequestBody UsuarioRequest datos) {
-        service.exigirJefatura(idSolicitante);
+        service.exigirAdministrador(idSolicitante);
         return UsuarioDto.desde(service.crear(datos));
     }
 
@@ -47,7 +47,7 @@ public class UsuarioController {
     public UsuarioDto actualizar(@RequestHeader("X-Usuario-Id") String idSolicitante,
                                  @PathVariable String id,
                                  @Valid @RequestBody UsuarioRequest datos) {
-        service.exigirJefatura(idSolicitante);
+        service.exigirAdministrador(idSolicitante);
         return UsuarioDto.desde(service.actualizar(id, datos));
     }
 
@@ -55,7 +55,7 @@ public class UsuarioController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void eliminar(@RequestHeader("X-Usuario-Id") String idSolicitante,
                          @PathVariable String id) {
-        service.exigirJefatura(idSolicitante);
+        service.exigirAdministrador(idSolicitante);
         service.eliminar(id);
     }
 }
