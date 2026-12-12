@@ -1,5 +1,6 @@
 package cloroapp.usuario.service;
 
+import cloroapp.usuario.dto.PerfilRequest;
 import cloroapp.usuario.dto.RecuperarRequest;
 import cloroapp.usuario.dto.RegistroRequest;
 import cloroapp.usuario.dto.UsuarioRequest;
@@ -96,6 +97,23 @@ public class UsuarioService {
         }
         u.setRol(datos.rol());
         u.setGranjasAsignadas(new ArrayList<>(datos.granjasAsignadas()));
+        return repo.save(u);
+    }
+
+    public Usuario actualizarPerfil(String idSolicitante, String id, PerfilRequest datos) {
+        if (!id.equals(idSolicitante)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo puedes modificar tu propio perfil");
+        }
+        Usuario u = obtener(id);
+        if (!u.getClave().equals(datos.claveActual())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La contraseña actual no es correcta");
+        }
+        validarCorreoLibre(datos.correo(), id);
+        u.setNombre(datos.nombre().trim());
+        u.setCorreo(datos.correo().trim());
+        if (datos.nuevaClave() != null && !datos.nuevaClave().isBlank()) {
+            u.setClave(datos.nuevaClave());
+        }
         return repo.save(u);
     }
 

@@ -1,6 +1,7 @@
 package cloroapp.usuario.controller;
 
 import cloroapp.usuario.dto.LoginRequest;
+import cloroapp.usuario.dto.PerfilRequest;
 import cloroapp.usuario.dto.RecuperarRequest;
 import cloroapp.usuario.dto.RegistroRequest;
 import cloroapp.usuario.dto.UsuarioDto;
@@ -69,6 +70,13 @@ public class UsuarioController {
                                  @Valid @RequestBody UsuarioRequest datos) {
         service.exigirAdministrador(idSolicitante);
         return UsuarioDto.desde(service.actualizar(id, datos));
+    }
+
+    @PutMapping("/{id}/perfil")
+    public UsuarioDto actualizarPerfil(@RequestHeader("X-Usuario-Id") String idSolicitante,
+                                       @PathVariable String id,
+                                       @Valid @RequestBody PerfilRequest datos) {
+        return UsuarioDto.desde(service.actualizarPerfil(idSolicitante, id, datos));
     }
 
     @DeleteMapping("/{id}")
