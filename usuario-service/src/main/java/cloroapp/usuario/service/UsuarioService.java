@@ -1,5 +1,6 @@
 package cloroapp.usuario.service;
 
+import cloroapp.usuario.dto.RecuperarRequest;
 import cloroapp.usuario.dto.RegistroRequest;
 import cloroapp.usuario.dto.UsuarioRequest;
 import cloroapp.usuario.model.Rol;
@@ -68,6 +69,23 @@ public class UsuarioService {
         return repo.save(u);
     }
 
+    public String preguntaDe(String correo) {
+        String pregunta = buscarPorCorreo(correo).getPregunta();
+        if (pregunta == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Esta cuenta no tiene pregunta secreta");
+        }
+        return pregunta;
+    }
+
+    public void recuperar(RecuperarRequest datos) {
+        Usuario u = buscarPorCorreo(datos.correo());
+        if (u.getRespuesta() == null || !u.getRespuesta().equals(normalizar(datos.respuesta()))) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La respuesta no es correcta");
+        }
+        u.setClave(datos.nuevaClave());
+        repo.save(u);
+    }
+
     public Usuario actualizar(String id, UsuarioRequest datos) {
         Usuario u = obtener(id);
         validarCorreoLibre(datos.correo(), id);
@@ -94,6 +112,12 @@ public class UsuarioService {
         if (solicitante.getRol() != Rol.ADMINISTRADOR) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo el administrador puede gestionar usuarios");
         }
+    }
+
+    private Usuario buscarPorCorreo(String correo) {
+        return repo.findByCorreoIgnoreCase(correo.trim())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "No existe una cuenta con ese correo"));
     }
 
     private String normalizar(String respuesta) {

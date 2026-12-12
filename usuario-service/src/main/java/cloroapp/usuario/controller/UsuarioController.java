@@ -1,12 +1,14 @@
 package cloroapp.usuario.controller;
 
 import cloroapp.usuario.dto.LoginRequest;
+import cloroapp.usuario.dto.RecuperarRequest;
 import cloroapp.usuario.dto.RegistroRequest;
 import cloroapp.usuario.dto.UsuarioDto;
 import cloroapp.usuario.dto.UsuarioRequest;
 import cloroapp.usuario.service.UsuarioService;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,6 +31,17 @@ public class UsuarioController {
     @ResponseStatus(HttpStatus.CREATED)
     public UsuarioDto registrar(@Valid @RequestBody RegistroRequest datos) {
         return UsuarioDto.desde(service.registrar(datos));
+    }
+
+    @GetMapping("/pregunta")
+    public Map<String, String> pregunta(@RequestParam String correo) {
+        return Map.of("pregunta", service.preguntaDe(correo));
+    }
+
+    @PostMapping("/recuperar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void recuperar(@Valid @RequestBody RecuperarRequest datos) {
+        service.recuperar(datos);
     }
 
     @GetMapping("/{id}")
