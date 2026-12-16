@@ -1,9 +1,12 @@
 package cloroapp.usuario.controller;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -70,10 +73,67 @@ class UsuarioControllerTest {
 
     @Test
     void listarComoOperarioDevuelve403() throws Exception {
-        doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo jefatura puede gestionar usuarios"))
-                .when(service).exigirJefatura("u1");
+        doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo el administrador puede gestionar usuarios"))
+                .when(service).exigirAdministrador("u1");
 
         mvc.perform(get("/api/usuarios").header("X-Usuario-Id", "u1"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void registroDevuelve201SinClaveNiRespuesta() throws Exception {
+        Usuario u = new Usuario("u9", "Pedro Díaz", "pedro@cloro.cl", "abcd", Rol.OPERARIO, List.of());
+        u.setRespuesta("toby");
+        when(service.registrar(any())).thenReturn(u);
+
+        mvc.perform(post("/api/usuarios/registro")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nombre":"Pedro Díaz","correo":"pedro@cloro.cl","clave":"abcd",
+                                 "pregunta":"¿Mascota?","respuesta":"Toby"}"""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.rol").value("OPERARIO"))
+                .andExpect(jsonPath("$.clave").doesNotExist())
+                .andExpect(jsonPath("$.respuesta").doesNotExist());
+    }
+
+    @Test
+    void registroConDatosInvalidosDevuelve422() throws Exception {
+        mvc.perform(post("/api/usuarios/registro")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nombre":"Pedro","correo":"sin-arroba","clave":"ab",
+                                 "pregunta":"¿Mascota?","respuesta":"Toby"}"""))
+                .andExpect(status().isUnprocessableEntity());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void preguntaDevuelveJson() throws Exception {
+        when(service.preguntaDe("pedro@cloro.cl")).thenReturn("¿Mascota?");
+
+        mvc.perform(get("/api/usuarios/pregunta").param("correo", "pedro@cloro.cl"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pregunta").value("¿Mascota?"));
+    }
+
+    @Test
+    void recuperarDevuelve204() throws Exception {
+        mvc.perform(post("/api/usuarios/recuperar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"correo":"pedro@cloro.cl","respuesta":"toby","nuevaClave":"nueva1"}"""))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void perfilConNuevaClaveCortaDevuelve422() throws Exception {
+        mvc.perform(put("/api/usuarios/u1/perfil")
+                        .header("X-Usuario-Id", "u1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nombre":"Ana","correo":"ana@cloro.cl","claveActual":"1234","nuevaClave":"abc"}"""))
+                .andExpect(status().isUnprocessableEntity());
+        verifyNoInteractions(service);
     }
 }
