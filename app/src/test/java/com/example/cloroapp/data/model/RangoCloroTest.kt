@@ -93,7 +93,8 @@ class RangoCloroTest {
     fun losTiposDePuntoYRolesTienenNombreLegible() {
         assertEquals("Línea de distribución", TipoPunto.LINEA.nombre)
         assertEquals("Supervisor", Rol.SUPERVISOR.nombre)
-        assertEquals("Consulta indicadores, históricos y reportes", Rol.JEFATURA.descripcion)
+        assertEquals("Consulta indicadores, históricos y administra puntos", Rol.JEFATURA.descripcion)
+        assertEquals("Administrador", Rol.ADMINISTRADOR.nombre)
     }
 
     @Test

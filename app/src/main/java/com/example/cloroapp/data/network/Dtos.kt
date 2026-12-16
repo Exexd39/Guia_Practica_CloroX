@@ -97,7 +97,8 @@ fun UsuarioDto.aModelo() = Usuario(
     nombre = nombre,
     correo = correo,
     clave = "",
-    rol = Rol.valueOf(rol),
+    // Si el servidor manda un rol que la app no conoce, no se cae: queda como OPERARIO
+    rol = Rol.entries.firstOrNull { it.name.equals(rol, ignoreCase = true) } ?: Rol.OPERARIO,
     granjasAsignadas = granjasAsignadas
 )
 

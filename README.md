@@ -15,12 +15,16 @@ Proyecto académico del caso **"Medición de cloro en línea"** (DSY1105 · Desa
 
 ## Funcionalidades
 
-- **Inicio de sesión** contra `usuario-service`, con tres perfiles (Operario, Supervisor, Jefatura). Cada usuario ve solo sus granjas asignadas.
+- **Inicio de sesión** contra `usuario-service`, con cuatro perfiles (Operario, Supervisor, Jefatura y Administrador). Cada usuario ve solo sus granjas asignadas.
+- **Registro de usuarios:** cualquiera puede crear su cuenta (queda como Operario) y elige una pregunta secreta.
+- **Recuperación de contraseña** en dos pasos: se escribe el correo, se responde la pregunta secreta y se elige una contraseña nueva.
+- **Mi perfil:** cada usuario cambia su nombre, correo y contraseña (pide la contraseña actual). El rol y las granjas solo los cambia el administrador.
 - **Dashboard** de granjas con semáforo (normal / advertencia / crítico) y detalle de cada punto de medición.
 - **Registro de mediciones** con validación. El servidor calcula el estado, la desviación y crea la alerta automáticamente si el valor sale de rango.
 - **Alertas y acciones correctivas:** se registra una acción (con evidencia fotográfica opcional) y el supervisor cierra la alerta cuando se cumplen las reglas.
 - **Historial** de 24 horas, 7 días y 30 días por punto.
-- **Administración de usuarios** (solo Jefatura): listar, crear, editar y eliminar, con validaciones.
+- **Administración de usuarios** (solo Administrador): listar, crear, editar y eliminar, con validaciones.
+- **Administración de puntos de medición** (solo Jefatura).
 - **Clima actual** de cada granja (temperatura, humedad y viento) desde Open-Meteo. Si falla, la tarjeta lo indica sin afectar el resto de la app.
 - **Modo sin conexión:** muestra los últimos datos guardados en Room y guarda las mediciones pendientes para enviarlas cuando vuelve la conexión.
 - **Notificaciones locales** para alertas críticas de las granjas del usuario.
@@ -31,7 +35,10 @@ Proyecto académico del caso **"Medición de cloro en línea"** (DSY1105 · Desa
 |---|---|
 | **Operario** | Ve sus granjas, registra mediciones y acciones correctivas. |
 | **Supervisor** | Además revisa alertas y **cierra alertas**. |
-| **Jefatura** | Ve todas las granjas e históricos y **administra usuarios**. |
+| **Jefatura** | Ve todas las granjas e históricos y **administra los puntos de medición**. No registra mediciones. |
+| **Administrador** | **Administra usuarios** (crear, editar, eliminar y asignar rol y granjas). No registra mediciones. |
+
+Además, **todos** los roles pueden registrarse, recuperar su contraseña y modificar su perfil.
 
 ## Arquitectura
 
@@ -70,8 +77,12 @@ Convenciones de la API: rutas con prefijo `/api`, JSON en camelCase, enumeracion
 | Método | Ruta | Descripción |
 |---|---|---|
 | POST | `/api/usuarios/login` | Inicio de sesión (`{"correo","clave"}`) → `200` usuario · `401` |
+| POST | `/api/usuarios/registro` | Registro (`{"nombre","correo","clave","pregunta","respuesta"}`) → `201` (queda como Operario) · `409` correo repetido |
+| GET | `/api/usuarios/pregunta?correo=` | Pregunta secreta de una cuenta → `200` · `404` |
+| POST | `/api/usuarios/recuperar` | Cambia la clave con la respuesta secreta (`{"correo","respuesta","nuevaClave"}`) → `204` · `401` |
+| PUT | `/api/usuarios/{id}/perfil` | Modifica el perfil propio (`{"nombre","correo","claveActual","nuevaClave"}`, header `X-Usuario-Id`) → `200` · `401` · `403` |
 | GET | `/api/usuarios/{id}` | Obtiene un usuario → `200` · `404` |
-| GET | `/api/usuarios` | Lista usuarios (header `X-Usuario-Id` de Jefatura) |
+| GET | `/api/usuarios` | Lista usuarios (header `X-Usuario-Id` de Administrador) |
 | POST | `/api/usuarios` | Crea usuario → `201` · `409` correo repetido · `403` |
 | PUT | `/api/usuarios/{id}` | Edita usuario (la clave es opcional) |
 | DELETE | `/api/usuarios/{id}` | Elimina usuario → `204` |
@@ -201,6 +212,9 @@ Así funciona: Retrofit sigue armando las URLs con `127.0.0.1`, y un interceptor
 | `operario@cloro.cl` | `1234` | Operario | Norte |
 | `supervisor@cloro.cl` | `1234` | Supervisor | Norte, Sur |
 | `jefatura@cloro.cl` | `1234` | Jefatura | Norte, Sur, Melipilla |
+| `admin@cloro.cl` | `1234` | Administrador | Norte, Sur, Melipilla |
+
+Respuesta secreta de los usuarios de prueba (para probar "¿Olvidaste tu contraseña?"): `firulais`.
 
 ## Datos de ejemplo
 
@@ -222,7 +236,9 @@ Para volver al estado inicial: `TRUNCATE acciones, alertas, mediciones;` en `clo
 | `RangoCloroTest` | Bordes de la clasificación (2.0, 2.99, 3.0, 5.0, 5.01, 6.0, 6.01), desviación y estado de la granja |
 | `ValidacionesTest` | Correo, clave, valor de cloro (0 a 20, con coma) y observaciones |
 | `DtosTest` | Lectura del JSON camelCase de los microservicios y conversión a modelos (incluye valores desconocidos) |
-| `UsuariosYPermisosTest` | Usuarios locales, granjas visibles por usuario y permisos por rol |
+| `UsuariosYPermisosTest` | Usuarios locales, granjas visibles por usuario y permisos de los 4 roles |
+| `CuentaRepositorioTest` | Registro, pregunta secreta, recuperación y perfil contra la API simulada (incluye errores 401/409 y sin conexión) |
+| `ValidacionCuentaTest` | Nombre, contraseña nueva (mínimo 4), confirmación, pregunta y respuesta |
 | `*ViewModelTest` | Estados de los ViewModels antes y después de cada acción |
 
 Para que `Repositorio` se pudiera probar, su lógica está en la clase `RepositorioCloro`, que **recibe sus dependencias** (API, DAOs, preferencias y reloj). El objeto `Repositorio` que usa la app es solo la instancia real, conectada a Retrofit, Room y SharedPreferences.

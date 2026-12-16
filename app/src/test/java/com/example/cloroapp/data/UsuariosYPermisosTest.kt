@@ -63,4 +63,28 @@ class UsuariosYPermisosTest {
         assertTrue(Permisos.puedeCerrarAlerta(Rol.SUPERVISOR))
         assertTrue(Permisos.puedeRegistrarMedicion(Rol.SUPERVISOR))
     }
+
+    @Test
+    fun administradorSoloGestionaUsuarios() {
+        assertTrue(Permisos.puedeAdministrarUsuarios(Rol.ADMINISTRADOR))
+        assertFalse(Permisos.puedeAdministrarPuntos(Rol.ADMINISTRADOR))
+        assertFalse(Permisos.puedeRegistrarMedicion(Rol.ADMINISTRADOR))
+        assertFalse(Permisos.puedeRegistrarAccion(Rol.ADMINISTRADOR))
+        assertFalse(Permisos.puedeCerrarAlerta(Rol.ADMINISTRADOR))
+    }
+
+    @Test
+    fun soloJefaturaAdministraPuntos() {
+        assertTrue(Permisos.puedeAdministrarPuntos(Rol.JEFATURA))
+        assertFalse(Permisos.puedeAdministrarUsuarios(Rol.JEFATURA))
+        assertFalse(Permisos.puedeAdministrarPuntos(Rol.OPERARIO))
+        assertFalse(Permisos.puedeAdministrarUsuarios(Rol.SUPERVISOR))
+    }
+
+    @Test
+    fun hayCuatroRolesYElAdministradorExisteSinConexion() {
+        assertEquals(4, Rol.entries.size)
+        val admin = Usuarios.autenticar("admin@cloro.cl", "1234")
+        assertEquals(Rol.ADMINISTRADOR, admin?.rol)
+    }
 }
