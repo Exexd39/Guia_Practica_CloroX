@@ -116,6 +116,18 @@ class DtosTest {
     }
 
     @Test
+    fun usuarioConRolDeAdministrador() {
+        val u = UsuarioDto("u4", "Diego Rojas", "admin@cloro.cl", "ADMINISTRADOR", listOf("g1")).aModelo()
+        assertEquals(Rol.ADMINISTRADOR, u.rol)
+    }
+
+    @Test
+    fun rolDesconocidoNoCaeLaAppYQuedaComoOperario() {
+        val u = UsuarioDto("u9", "Nuevo", "nuevo@cloro.cl", "INVITADO", emptyList()).aModelo()
+        assertEquals(Rol.OPERARIO, u.rol)
+    }
+
+    @Test
     fun accionYMedicionGuardanSusDatos() {
         val accion = AccionDto("ac1", "p3", null, "AJUSTE", "Ajuste", "Luis", "SUPERVISOR", "01-12-2026", "10:00")
         val medicion = MedicionDto(4.0, "2026-12-01 10:00:00")

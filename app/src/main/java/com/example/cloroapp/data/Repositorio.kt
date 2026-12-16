@@ -344,7 +344,8 @@ open class RepositorioCloro(
     suspend fun revisarAlertasCriticas(notificar: (Int, String, String) -> Unit) {
         val prefs = prefs ?: return
         val rol = prefs.leer("rol") ?: return
-        if (rol == "JEFATURA") return
+        // Jefatura y administrador solo consultan: no reciben avisos de terreno
+        if (rol == "JEFATURA" || rol == "ADMINISTRADOR") return
         val misGranjas = prefs.leerConjunto("granjas")
         if (cargarAlertas().isFailure) return
 

@@ -23,7 +23,7 @@ import com.example.cloroapp.ui.viewmodel.Validaciones
 import androidx.compose.ui.Alignment
 import com.example.cloroapp.ui.viewmodel.ValidacionUsuario
 
-private val ROLES = listOf("OPERARIO", "SUPERVISOR", "JEFATURA")
+private val ROLES = listOf("OPERARIO", "SUPERVISOR", "JEFATURA", "ADMINISTRADOR")
 private val GRANJAS = listOf("g1", "g2", "g3")
 
 @Composable

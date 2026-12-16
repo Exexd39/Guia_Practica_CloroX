@@ -10,7 +10,8 @@ object Usuarios {
     val lista = listOf(
         Usuario("u1", "Ana Pérez", "operario@cloro.cl", "1234", Rol.OPERARIO, listOf("g1")),
         Usuario("u2", "Luis Soto", "supervisor@cloro.cl", "1234", Rol.SUPERVISOR, listOf("g1", "g2")),
-        Usuario("u3", "Carla Mora", "jefatura@cloro.cl", "1234", Rol.JEFATURA, listOf("g1", "g2", "g3"))
+        Usuario("u3", "Carla Mora", "jefatura@cloro.cl", "1234", Rol.JEFATURA, listOf("g1", "g2", "g3")),
+        Usuario("u4", "Diego Rojas", "admin@cloro.cl", "1234", Rol.ADMINISTRADOR, listOf("g1", "g2", "g3"))
     )
 
     fun autenticar(correo: String, clave: String): Usuario? =

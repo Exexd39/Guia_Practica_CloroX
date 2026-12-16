@@ -61,7 +61,8 @@ data class Granja(
 enum class Rol(val nombre: String, val descripcion: String) {
     OPERARIO("Operario", "Consulta mediciones y registra controles"),
     SUPERVISOR("Supervisor", "Revisa alertas, gestiona desviaciones y cierra alertas"),
-    JEFATURA("Jefatura", "Consulta indicadores, históricos y reportes")
+    JEFATURA("Jefatura", "Consulta indicadores, históricos y administra puntos"),
+    ADMINISTRADOR("Administrador", "Gestiona las cuentas de usuario")
 }
 
 // Guarda el perfil que inició sesión (simulado)

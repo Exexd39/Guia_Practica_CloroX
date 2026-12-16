@@ -544,6 +544,8 @@ class RepositorioCloroTest {
         repo.revisarAlertasCriticas(contar)                       // sin sesión guardada
         prefs.guardar("rol", "JEFATURA")
         repo.revisarAlertasCriticas(contar)                       // jefatura solo consulta
+        prefs.guardar("rol", "ADMINISTRADOR")
+        repo.revisarAlertasCriticas(contar)                       // el administrador tampoco
         prefs.guardar("rol", "OPERARIO")
         coEvery { api.obtenerAcciones(null) } throws IOException("sin red")
         repo.revisarAlertasCriticas(contar)                       // sin servidor
