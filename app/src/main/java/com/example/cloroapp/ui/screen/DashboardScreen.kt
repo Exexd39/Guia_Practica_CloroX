@@ -58,6 +58,7 @@ import com.example.cloroapp.ui.viewmodel.DashboardViewModel
 fun DashboardScreen(
     onGranjaClick: (Granja) -> Unit = {},
     onSalir: () -> Unit = {},
+    onPerfil: () -> Unit = {},
     vm: DashboardViewModel = viewModel()
 ) {
     val granjas by vm.granjas.collectAsState()
@@ -83,6 +84,9 @@ fun DashboardScreen(
                 color = TextoOscuro,
                 modifier = Modifier.weight(1f)
             )
+            TextButton(onClick = onPerfil) {
+                Text("Mi perfil", color = AzulPrincipal)
+            }
             TextButton(onClick = {
                 vm.cerrarSesion()
                 onSalir()

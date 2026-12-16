@@ -42,6 +42,8 @@ import com.example.cloroapp.ui.viewmodel.LoginViewModel
 @Composable
 fun LoginScreen(
     onIngresar: (Usuario) -> Unit,
+    onRegistrarse: () -> Unit = {},
+    onRecuperar: () -> Unit = {},
     vm: LoginViewModel = viewModel()
 ) {
     val estado by vm.estado.collectAsState()
@@ -112,6 +114,19 @@ fun LoginScreen(
             Text(if (estado.cargando) "Conectando..." else "Ingresar", color = Blanco)
         }
 
+        // Cuenta: registro y recuperación de contraseña
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            TextButton(onClick = onRecuperar) {
+                Text("¿Olvidaste tu contraseña?", color = AzulPrincipal)
+            }
+            TextButton(onClick = onRegistrarse) {
+                Text("Crear cuenta", color = AzulPrincipal)
+            }
+        }
+
         Spacer(modifier = Modifier.height(8.dp))
 
         // Servidor: en el emulador es 127.0.0.1; en un celular por Wi-Fi, la IP de la PC
@@ -158,7 +173,7 @@ fun LoginScreen(
             color = TextoSecundario
         )
         Text(
-            text = "operario@cloro.cl\nsupervisor@cloro.cl\njefatura@cloro.cl",
+            text = "operario@cloro.cl\nsupervisor@cloro.cl\njefatura@cloro.cl\nadmin@cloro.cl",
             style = MaterialTheme.typography.bodySmall,
             color = TextoSecundario
         )

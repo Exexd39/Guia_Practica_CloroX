@@ -39,10 +39,12 @@ import com.example.cloroapp.ui.screen.LoginScreen
 import androidx.compose.material.icons.filled.Cloud
 import com.example.cloroapp.ui.screen.ClimaScreen
 import androidx.compose.material.icons.filled.Person
-import com.example.cloroapp.data.model.Rol
 import com.example.cloroapp.ui.screen.UsuariosAdminScreen
 import androidx.compose.material.icons.filled.Place
 import com.example.cloroapp.ui.screen.PuntosAdminScreen
+import com.example.cloroapp.ui.screen.PerfilScreen
+import com.example.cloroapp.ui.screen.RecuperarScreen
+import com.example.cloroapp.ui.screen.RegistroScreen
 
 object Rutas {
     const val LOGIN = "login"
@@ -55,6 +57,9 @@ object Rutas {
     const val CLIMA = "clima"
     const val USUARIOS = "usuarios"
     const val PUNTOS = "puntos"
+    const val REGISTRO = "registro"
+    const val RECUPERAR = "recuperar"
+    const val PERFIL = "perfil"
 
     fun detalleGranja(id: String) = "granja/$id"
     fun detallePunto(id: String) = "punto/$id"
@@ -77,12 +82,14 @@ private val pestanas = listOf(
     PestanaInferior(Rutas.CLIMA, "Clima", Icons.Default.Cloud)
 )
 
-private fun pestanasParaRol(): List<PestanaInferior> =
-    if (SesionActual.rol == Rol.JEFATURA)
-        pestanas +
-            PestanaInferior(Rutas.PUNTOS, "Puntos", Icons.Default.Place) +
-            PestanaInferior(Rutas.USUARIOS, "Usuarios", Icons.Default.Person)
-    else pestanas
+// Pestañas extra según el rol: jefatura administra puntos y el administrador, usuarios
+private fun pestanasParaRol(): List<PestanaInferior> {
+    val rol = SesionActual.rol
+    val extras = mutableListOf<PestanaInferior>()
+    if (Permisos.puedeAdministrarPuntos(rol)) extras += PestanaInferior(Rutas.PUNTOS, "Puntos", Icons.Default.Place)
+    if (Permisos.puedeAdministrarUsuarios(rol)) extras += PestanaInferior(Rutas.USUARIOS, "Usuarios", Icons.Default.Person)
+    return pestanas + extras
+}
 
 @Composable
 fun AppNavigation() {
@@ -131,8 +138,22 @@ fun AppNavigation() {
                         navController.navigate(Rutas.DASHBOARD) {
                             popUpTo(Rutas.LOGIN) { inclusive = true }
                         }
-                    }
+                    },
+                    onRegistrarse = { navController.navigate(Rutas.REGISTRO) },
+                    onRecuperar = { navController.navigate(Rutas.RECUPERAR) }
                 )
+            }
+
+            composable(Rutas.REGISTRO) {
+                RegistroScreen(onVolver = { navController.popBackStack() })
+            }
+
+            composable(Rutas.RECUPERAR) {
+                RecuperarScreen(onVolver = { navController.popBackStack() })
+            }
+
+            composable(Rutas.PERFIL) {
+                PerfilScreen(onVolver = { navController.popBackStack() })
             }
 
             composable(Rutas.DASHBOARD) {
@@ -144,7 +165,8 @@ fun AppNavigation() {
                         navController.navigate(Rutas.LOGIN) {
                             popUpTo(navController.graph.id) { inclusive = true }
                         }
-                    }
+                    },
+                    onPerfil = { navController.navigate(Rutas.PERFIL) }
                 )
             }
 
