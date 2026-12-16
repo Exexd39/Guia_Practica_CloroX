@@ -2,16 +2,32 @@
 
 App Android para consultar y registrar el nivel de **cloro libre** en el agua de granjas avícolas, conectada a **dos microservicios Spring Boot** con base de datos MySQL, más el clima actual desde una **API externa** (Open-Meteo).
 
-Proyecto académico del caso **"Medición de cloro en línea"** (DSY1105 · Desarrollo de Aplicaciones Móviles, Duoc UC) · Evaluación Parcial 4. Todos los datos son **ficticios**.
+Proyecto académico del caso **"Medición de cloro en línea"** (DSY1105 · Desarrollo de Aplicaciones Móviles, Duoc UC) · **Evaluación Final Transversal (EFT)**. Todos los datos son **ficticios**.
 
 ## Integrantes
 
 | Integrante | Responsabilidades principales |
 |---|---|
-| **Exequiel Romero** | `medicion-service` (granjas, puntos, mediciones, alertas y acciones), migración del `Repositorio` y Retrofit de la app a los microservicios, modo sin conexión (Room) |
-| **Nicolás Morales** | `usuario-service` (login y CRUD de usuarios), pantalla de administración de usuarios, API externa de clima, pruebas de ViewModels |
+| **Exequiel Romero** | `medicion-service` (granjas, puntos, mediciones, alertas y acciones), migración del `Repositorio` y Retrofit de la app a los microservicios, modo sin conexión (Room), logo e ícono, y en la app: rol Administrador, pantallas de registro, recuperación de contraseña y Mi perfil |
+| **Nicolás Morales** | `usuario-service` (login, CRUD de usuarios, rol Administrador, registro, recuperación con pregunta secreta y modificación del perfil), pantalla de administración de usuarios, API externa de clima, pruebas de ViewModels y del servicio |
 
 **Trello:** https://trello.com/b/IfboOTyr/cloroapp
+
+## Novedades de la Evaluación Final
+
+Respecto a la Evaluación Parcial 4 se agregó:
+
+| Qué | Dónde |
+|---|---|
+| **Cuarto rol: Administrador**, que gestiona las cuentas de usuario (Jefatura pasa a administrar los puntos de medición) | `usuario-service` (`Rol`, `exigirAdministrador`) y app (`Modelos.kt`, `Permisos.kt`, pestañas en `AppNavigation.kt`) |
+| **Registro de usuarios** con pregunta secreta (la cuenta nueva queda como Operario) | `POST /api/usuarios/registro` · `RegistroScreen` + `RegistroViewModel` |
+| **Recuperación de contraseña** en dos pasos (correo → pregunta secreta → contraseña nueva) | `GET /api/usuarios/pregunta`, `POST /api/usuarios/recuperar` · `RecuperarScreen` + `RecuperarViewModel` |
+| **Mi perfil**: cambiar nombre, correo y contraseña pidiendo la contraseña actual | `PUT /api/usuarios/{id}/perfil` · `PerfilScreen` + `PerfilViewModel` |
+| Validaciones de cuenta separadas de la vista, con ícono y mensaje por campo | `ValidacionCuenta.kt`, `CampoValidado` |
+| Animaciones en las pantallas nuevas (`Crossfade` al terminar, `AnimatedVisibility` en el paso 2 y en el mensaje de éxito) | `RegistroScreen`, `RecuperarScreen`, `PerfilScreen` |
+| Lectura segura del rol: si el servidor manda uno desconocido la app no se cae | `Dtos.kt` (`UsuarioDto.aModelo`) |
+| Logo e ícono propios de CloroApp | `res/drawable/logo_cloroapp.xml`, `ic_launcher_*` |
+| Nuevas pruebas unitarias (192 en total, 94 % de cobertura de la lógica) y APK firmado actualizado | `app/src/test/`, `apk/CloroApp-release.apk` |
 
 ## Funcionalidades
 
@@ -65,6 +81,9 @@ Convenciones de la API: rutas con prefijo `/api`, JSON en camelCase, enumeracion
 ```
 .
 ├── app/                 # App Android
+│   └── src/main/java/com/example/cloroapp/
+│       ├── data/            # Repositorio, Retrofit (network), Room (local), modelos, usuarios y puntos
+│       └── ui/              # screen (pantallas), viewmodel (estado y validaciones), components, navigation, theme
 ├── usuario-service/     # Microservicio de usuarios (puerto 8081)
 ├── medicion-service/    # Microservicio de mediciones (puerto 8082)
 └── README.md
@@ -239,7 +258,7 @@ Para volver al estado inicial: `TRUNCATE acciones, alertas, mediciones;` en `clo
 | `UsuariosYPermisosTest` | Usuarios locales, granjas visibles por usuario y permisos de los 4 roles |
 | `CuentaRepositorioTest` | Registro, pregunta secreta, recuperación y perfil contra la API simulada (incluye errores 401/409 y sin conexión) |
 | `ValidacionCuentaTest` | Nombre, contraseña nueva (mínimo 4), confirmación, pregunta y respuesta |
-| `*ViewModelTest` | Estados de los ViewModels antes y después de cada acción |
+| `*ViewModelTest` | Estados de los ViewModels antes y después de cada acción (incluye `RegistroViewModelTest`, `RecuperarViewModelTest` y `PerfilViewModelTest`) |
 
 Para que `Repositorio` se pudiera probar, su lógica está en la clase `RepositorioCloro`, que **recibe sus dependencias** (API, DAOs, preferencias y reloj). El objeto `Repositorio` que usa la app es solo la instancia real, conectada a Retrofit, Room y SharedPreferences.
 
@@ -249,12 +268,16 @@ Para que `Repositorio` se pudiera probar, su lógica está en la clase `Reposito
 .\gradlew.bat :app:jacocoTestReport
 ```
 
+Resultado actual: **192 pruebas, 0 fallos y 94 % de cobertura** de instrucciones (ViewModels 99 %).
+
 El reporte queda en `app/build/reports/jacoco/jacocoTestReport/html/index.html`. Mide la **lógica** de la app (ViewModels, Repositorio, modelos, validaciones y DTO) y deja afuera lo que depende del framework y no corre en una prueba JVM: pantallas Compose, Room, notificaciones, cámara y la configuración de Retrofit.
 
 ```powershell
 cd usuario-service
 .\mvnw.cmd test
 ```
+
+`usuario-service` tiene 24 pruebas (servicio y controlador), que incluyen el administrador, el registro, la recuperación y el perfil.
 
 ## APK firmado
 
